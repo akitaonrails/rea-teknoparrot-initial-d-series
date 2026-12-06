@@ -608,3 +608,42 @@ Evidence from user-supplied Windows 11 logs (`wal-alls.log` and `session.log` on
 - **Hyper-V / WinNAT reserved port `10049` (`#13`, `#21`)**: `wal-alls.log` showed `gs: bind 33780: An attempt was made to access a socket in a way forbidden by its access permissions. (os error 10049)` even when base port `33700` was free. `patches/wal/0010` binds each local TCP/UDP service synchronously before thread spawn and falls back to `127.0.0.1:0` (`AtomicU16`), and `free_wal_port` in `session.rs` checks both TCP and UDP across the block including `+111`/`+112`.
 - **Zero Ver. 2 `Error 800` (`#21`)**: native Windows winsock drops UDP sends to `127.255.255.255` (unlike Linux/Wine loopback), and read-only attributes on dump files (`settings`, `AppData`) propagate through `fs::copy` on Windows. `patches/wal/0010` maps subnet/global UDP broadcasts to `127.0.0.1` when `!is_wine()` and clears read-only bits on copied files in `rundir.rs`, `winhost`, and `session.rs`.
 - **Verified locally**: 28 `wal-payload-alls` unit tests under headless Wine (`x86_64-pc-windows-gnu`), `rundir` and `session` host + Wine tests, and clean 32/64-bit MinGW release builds. **Not yet run**: live Zero Ver. 2 and Season 5 sessions on a physical Windows 11 PC.
+
+## Initial D 6 / 7 / 8 shaders on Mesa (#33, 2026-12-06)
+
+Report: Initial D 8 on Linux, Intel Iris Xe (Mesa 26.2.6), stages drawn
+without their textures. The RingEdge games' precompiled shader programs are
+NVIDIA assembly (`OPTION NV_vertex_program3`, `NV_fragment_program2`), which
+Mesa refuses; on a GPU that is not NVIDIA the profiles' `WAL_RINGEDGE_CG_FIX:
+auto` makes the payload translate them (`nvasm.rs`) into fixed copies of the
+same size (`cg.rs`, `cgfix\`), and marks the caches it can't translate stale,
+so the game compiles those sources itself with Cg 1.5's ARB profiles.
+
+Checked without the game running and without an Intel GPU: a host harness
+(in `.work/wal`, not committed: it reads the dump) runs each translator over
+the dump's programs and loads every result with `glProgramStringARB` in a
+surfaceless EGL context on Mesa 26.3.1's llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`,
+no window). Mesa's ARB program parser and its limits are core Mesa code, the
+same for iris (Intel) and radeonsi (AMD). Per game (6, 7 and 8 alike):
+
+| Programs (NVIDIA ones) | As shipped | Pinned `4f42c6d` | Upstream `516fa0d` | `patches/wal/0014` |
+|---|---|---|---|---|
+| `data/V5SHADER` (385) | 0 load | 332 translated, all load; 53 left to the game's compile (all 24 `vbg*` stage backgrounds, `vcourseError*`, `vroadSide*`, the `vedge*` outlines) | 385 translated, 379 load: 6 two-bone outlines refused, "too many address registers declared" | 385, all load |
+| `shader/Cg/ps` (5) | 0 | 5, all load | 5, all load | 5, all load |
+| `shader/Cg/vs` (20) | 0 | 4, all load | 20, all load | 20, all load |
+
+The fixed copies of `0014` were also put through `cg.rs`'s `same_length`
+(ported byte for byte) and loaded: all 410 load at the original's size.
+Upstream's translator drops the programs' comments, which `same_length`
+needs (a comment line to pad, comments to shorten): upstream gives Mesa its
+translations at `glProgramStringARB` instead (`6a925f2`), which the pinned
+payload doesn't do, so `0014` puts the comments back (in ASCII). Upstream's
+translations that read local parameters only its newer `cg.rs` fills
+(texels, texture levels, instances, parameter buffers) are left to the game's
+own compile; none of Initial D's do.
+
+Not checked: the game on Intel or AMD graphics (the owner's PC has an NVIDIA
+card, which keeps the original programs), so whether the game's fallback
+compile was what lost the stage textures is inferred, not seen. The report's
+other symptom, the game slow unless the mouse moves or a key is pressed, is
+not explained by this (see the reply on #33).

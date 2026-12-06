@@ -19,6 +19,19 @@ All notable changes to this launcher. The format follows
 - Direct-drive wheels get the Windows-built games' force feedback at 50 %
   (rea-launcher-sdk's default; rea-teknoparrot-sega-series#6); README: what
   to do when one oscillates.
+- Linux on Intel and AMD graphics (Mesa): Initial D Arcade Stage 6 AA, 7 AAX
+  and 8 Infinity drew stages without some of their textures
+  ([#33](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/33)).
+  Mesa refuses the games' NVIDIA shader programs, so windowsarcadeloader
+  translates them; the pinned translator could not translate 53 of each game's
+  385 `data/V5SHADER` programs (all 24 stage background ones, the course and
+  road side ones) and 16 of the 20 `shader/Cg/vs` ones, and the game fell back
+  to compiling those shaders itself.
+  `patches/wal/0014` carries windowsarcadeloader's newer translator (`516fa0d`)
+  with two fixes of our own for Mesa (one address register; the programs'
+  comments kept so the fixed copies keep their size). Mesa 26.3's parser now
+  takes all 410 NVIDIA programs of each game (llvmpipe, headless). NVIDIA
+  graphics cards keep the original programs and are not affected.
 
 ### Changed
 
