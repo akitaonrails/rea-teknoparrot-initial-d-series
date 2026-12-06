@@ -6,6 +6,18 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Force feedback no longer rocks a direct-drive wheel (Fanatec CSL DD…):
+  the constant force of the games run in windowsarcadeloader (the ALLS
+  games, THE ARCADE Seasons 3 and 5, among them) is now smoothed and
+  played over a damper and a little friction, stronger on a direct-drive
+  base, whatever the strength (the same fix as
+  rea-teknoparrot-sega-series#6, rea-launcher-sdk v0.14.0's
+  `ffb::Shaping`). README: the direct-drive note says to raise the base's
+  own damper, not lower it.
+- Updated rea-launcher-sdk to v0.14.0.
+
 ## 0.7.0 - 2026-12-06
 
 ### Fixed

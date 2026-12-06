@@ -316,11 +316,18 @@ during that run). A game that couldn't start is also noted in
   page; the calibration (`wheel.ini`) is what lindbergh-loader and Flycast
   are given too.
 - **A direct-drive wheel (Fanatec CSL DD / GT DD Pro, MOZA, Simucube…)
-  shakes from side to side**: the launcher plays the Windows-built games'
-  force feedback at 50 % on a direct-drive base. At the 270° cabinet lock
+  shakes from side to side**: the Windows-built games' force feedback
+  reaches the wheel a few hundredths of a second late; the cabinets'
+  heavy geared motors damped that, a direct-drive base doesn't. The
+  launcher always puts a damper and a little friction under the game's
+  force (stronger on a direct-drive base), smooths its steps, and with
+  Force feedback on Auto plays it at 50 % on a direct-drive base; a wheel
+  feels a little heavier than before, that is the damper. If it still
+  shakes, tell us (with `launcher.log`), and meanwhile raise your base's
+  own damper (Fanatec's NDP, natural damper, in its tuning menu) rather
+  than lowering it, or widen the steering lock: at the 270° cabinet lock
   on a 1080° wheel every degree you turn is four in the game, so a
-  centring force feels four times as stiff; lower your wheel software's
-  strength, or raise its damper, if it still oscillates.
+  centring force feels four times as stiff.
 - **Something else**: the
   [bug report form](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/new?template=bug-report.yml)
   asks for what we need.
