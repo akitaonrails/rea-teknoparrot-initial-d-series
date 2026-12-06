@@ -718,8 +718,12 @@ pub fn prepare(
     let places = Places {
         runtime: rt.clone(),
         wal_root: wal_root.clone(),
-        wheel: (game.route == Route::Lindbergh && display == Display::Screen)
-            .then(|| crate::input::lindbergh_wheel(paths))
+        // lindbergh-loader and Flycast read the wheel themselves: tell them
+        // which one and how, from wheel.ini (windowsarcadeloader's games
+        // are fed by the input thread, which reads the same calibration)
+        wheel: (matches!(game.route, Route::Lindbergh | Route::Flycast { .. })
+            && display == Display::Screen)
+            .then(|| crate::input::player_wheel(paths))
             .flatten(),
         naomi2_bios: config.paths[0].clone(),
         wal_port: free_wal_port(DEFAULT_WAL_PORT),

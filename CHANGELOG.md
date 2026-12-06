@@ -6,6 +6,25 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Initial D Arcade Stage Ver. 1–3 (Flycast) read the player's wheel: the
+  launcher writes Flycast's arcade mapping for it from `wheel.ini`
+  (steering, accelerator and brake as full-axis triggers in the direction
+  they press, the paddles on the cabinet's gear up and down, Start, Coin)
+  before every start (same cause as rea-teknoparrot-sega-series#7).
+- Initial D 4 and 5 (lindbergh-loader) take the pedals' direction from the
+  calibration: a pedal resting in the middle reads its half instead of the
+  whole axis.
+- Direct-drive wheels get the Windows-built games' force feedback at 50 %
+  (rea-launcher-sdk's default; rea-teknoparrot-sega-series#6); README: what
+  to do when one oscillates.
+
+### Changed
+
+- Needs rea-launcher-sdk with `hub::wheel_map` and
+  `feeder::Tuning::direct_drive_gain` (unreleased; the next SDK tag).
+
 ## 0.6.12 - 2026-12-04
 
 ### Added

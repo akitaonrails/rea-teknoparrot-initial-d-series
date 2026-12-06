@@ -12,6 +12,8 @@ use rea_launcher::catalog::Host;
 use crate::catalog::{Game, Route};
 use crate::input::{Button, StickLayout};
 use rea_launcher::gamescope::{self, Size};
+use rea_launcher::hub::wheel_map::{self, EmuWheel};
+use rea_launcher::wheel::PedalAxis;
 
 use crate::settings::Settings;
 
@@ -76,7 +78,7 @@ pub struct Places {
     /// windowsarcadeloader's root (shared by every Windows game: prefix, links).
     pub wal_root: PathBuf,
     /// The player's wheel, for the loaders that read it themselves.
-    pub wheel: Option<LindberghWheel>,
+    pub wheel: Option<PlayerWheel>,
     /// The NAOMI 2 BIOS set, when the player has one.
     pub naomi2_bios: Option<PathBuf>,
     /// windowsarcadeloader's first port on 127.0.0.1 (its input server; the
@@ -84,15 +86,15 @@ pub struct Places {
     pub wal_port: u16,
 }
 
-/// The player's wheel as lindbergh-loader reads it (SDL joystick axes and
-/// buttons), loaded from `wheel.ini` or `WheelProfile::guess` before a
-/// Lindbergh game starts.
+/// The player's wheel as the emulators that read it themselves see it
+/// (lindbergh-loader, Flycast: SDL joystick axes and buttons), with its
+/// calibration from `wheel.ini` (or `WheelProfile::guess`), found before
+/// the game starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LindberghWheel {
-    pub guid: String,
-    pub steer_axis: usize,
-    pub gas: Option<(usize, bool)>,
-    pub brake: Option<(usize, bool)>,
+pub struct PlayerWheel {
+    /// Its axes, calibrated pedals and paddles.
+    pub emu: EmuWheel,
+    /// The cabinet buttons the player put on the wheel (`wheel.ini`).
     pub buttons: Vec<(Button, u32)>,
 }
 
@@ -157,12 +159,12 @@ P1_Gas = GC0_AXIS_RIGHTTRIGGER
 P1_Brake = GC0_AXIS_LEFTTRIGGER
 ";
 
-pub fn lindbergh_controls(wheel: Option<&LindberghWheel>) -> String {
+pub fn lindbergh_controls(wheel: Option<&PlayerWheel>) -> String {
     let Some(w) = wheel else {
         return LINDBERGH_CONTROLS.to_string();
     };
-    let axis =
-        |a: (usize, bool)| format!(", JOY0_AXIS_{}{}", a.0, if a.1 { "_INVERTED" } else { "" });
+    // the whole axis or its half, the way the calibration says it presses
+    let axis = |p: PedalAxis| format!(", {}", wheel_map::lindbergh_axis(0, p));
     let btn = |target: Button| -> String {
         let mut s = String::new();
         for &(b, idx) in &w.buttons {
@@ -172,9 +174,9 @@ pub fn lindbergh_controls(wheel: Option<&LindberghWheel>) -> String {
         }
         s
     };
-    let steer = format!(", JOY0_AXIS_{}", w.steer_axis);
-    let gas = w.gas.map(axis).unwrap_or_default();
-    let brake = w.brake.map(axis).unwrap_or_default();
+    let steer = format!(", JOY0_AXIS_{}", w.emu.steer_axis);
+    let gas = w.emu.gas.map(axis).unwrap_or_default();
+    let brake = w.emu.brake.map(axis).unwrap_or_default();
     format!(
         "# Written by the launcher before every start.\n\
          [ControllerGUIDs]\n\
@@ -200,7 +202,7 @@ pub fn lindbergh_controls(wheel: Option<&LindberghWheel>) -> String {
          P1_Steer = GC0_AXIS_LEFTX{steer}\n\
          P1_Gas = GC0_AXIS_RIGHTTRIGGER{gas}\n\
          P1_Brake = GC0_AXIS_LEFTTRIGGER{brake}\n",
-        guid = w.guid,
+        guid = w.emu.guid,
         test = btn(Button::Test),
         coin = btn(Button::Coin),
         start = btn(Button::Start),
@@ -257,6 +259,17 @@ pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
     out
 }
 
+/// The player's wheel as Flycast's arcade mapping for it, in `mappings`
+/// (none without a wheel): steering, the pedals by their calibration, the
+/// paddles on Initial D's gear buttons.
+fn flycast_wheel(mappings: &Path, places: &Places) -> Option<(PathBuf, String)> {
+    let w = &places.wheel.as_ref()?.emu;
+    Some((
+        mappings.join(wheel_map::flycast_mapping_file(&w.name)),
+        wheel_map::flycast_mapping(w, wheel_map::FlycastShift::INITIAL_D),
+    ))
+}
+
 /// Where Flycast keeps its files on Windows: beside `flycast.exe` (its
 /// configuration, `mappings\\`, `data\\` for the BIOS and saves), so each
 /// game's runtime holds its own copy of the program. The files and links
@@ -277,6 +290,7 @@ fn flycast_windows(
             FLYCAST_KEYBOARD.to_string(),
         ));
     }
+    files.extend(flycast_wheel(&home.join("mappings"), places));
     let mut links = vec![(home.join("flycast.exe"), c.flycast.join("flycast.exe"))];
     if let Some(bios) = &places.naomi2_bios {
         links.push((home.join("data/naomi2.zip"), bios.clone()));
@@ -350,6 +364,7 @@ pub fn plan(
                     FLYCAST_KEYBOARD.to_string(),
                 ));
             }
+            files.extend(flycast_wheel(&rt.join("config/flycast/mappings"), places));
             if let Some(bios) = &places.naomi2_bios {
                 links.push((rt.join("data/flycast/naomi2.zip"), bios.clone()));
             }
@@ -581,11 +596,22 @@ mod tests {
         assert!(p.input_pipe.is_none());
 
         let mut with_wheel = places("id5");
-        with_wheel.wheel = Some(LindberghWheel {
-            guid: "03000000de1600000010000011010000".into(),
-            steer_axis: 0,
-            gas: Some((2, true)),
-            brake: Some((3, false)),
+        with_wheel.wheel = Some(PlayerWheel {
+            emu: EmuWheel {
+                guid: "03000000de1600000010000011010000".into(),
+                steer_axis: 0,
+                gas: Some(PedalAxis {
+                    axis: 2,
+                    rest: 32767,
+                    peak: -32768,
+                }),
+                brake: Some(PedalAxis {
+                    axis: 3,
+                    rest: -32768,
+                    peak: 32767,
+                }),
+                ..EmuWheel::default()
+            },
             buttons: vec![(Button::GearUp, 126), (Button::Start, 7)],
         });
         let pw = plan(
@@ -606,6 +632,89 @@ mod tests {
         assert!(controls.contains("GearUp = KEY_A, GC0_BUTTON_RIGHTSHOULDER, JOY0_BUTTON_126"));
         assert!(
             controls.contains("P1_Start = KEY_1, GC0_BUTTON_START, GC0_BUTTON_A, JOY0_BUTTON_7")
+        );
+    }
+
+    /// A Fanatec CSL DD with the pedals on its base, as the shared
+    /// wheel.ini of rea-launcher-sdk#5 calibrates it (SDL numbering).
+    fn csl_dd() -> PlayerWheel {
+        let pedal = |axis, rest, peak| Some(PedalAxis { axis, rest, peak });
+        PlayerWheel {
+            emu: EmuWheel {
+                name: "FANATEC Wheel".into(),
+                guid: "03001464b70e00002000000000000000".into(),
+                steer_axis: 0,
+                gas: pedal(1, 32767, -21488),
+                brake: pedal(4, 32767, -32768),
+                start: Some(9),
+                coin: Some(8),
+                gear_up: Some(1),
+                gear_down: Some(0),
+                ..EmuWheel::default()
+            },
+            buttons: vec![],
+        }
+    }
+
+    /// Initial D Arcade Stage on Flycast gets the player's wheel as an
+    /// arcade mapping made from the calibration, on Linux and Windows,
+    /// with Initial D's gear buttons (rea-teknoparrot-sega-series#7's fix,
+    /// same backend).
+    #[test]
+    fn flycast_gets_the_calibrated_wheel_with_initial_ds_gears() {
+        for (host, at) in [
+            (Host::Linux, "/d/runtimes/id1/config/flycast/mappings"),
+            (Host::Windows, "/d/runtimes/id1/flycast/mappings"),
+        ] {
+            let places = Places {
+                wheel: Some(csl_dd()),
+                ..places("id1")
+            };
+            let p = plan(
+                game(GameId::Id1),
+                Path::new("/roms/naomi2"),
+                &places,
+                &comps(),
+                &Settings::default(),
+                "eth0",
+                false,
+                host,
+            );
+            let (_, map) = p
+                .files
+                .iter()
+                .find(|(f, _)| *f == Path::new(at).join("SDL_FANATEC Wheel_arcade.cfg"))
+                .unwrap_or_else(|| panic!("{host:?}: no mapping in {at}"));
+            for line in [
+                "bind0 = 0-:btn_analog_left\n",
+                "bind2 = 1+:btn_trigger_right\n",
+                "bind3 = 4+:btn_trigger_left\n",
+                "[digital]\nbind0 = 1:btn_a\nbind1 = 0:btn_b\n",
+                "triggers = 1~,4~\n",
+            ] {
+                assert!(map.contains(line), "{line}in\n{map}");
+            }
+        }
+    }
+
+    #[test]
+    fn lindbergh_reads_a_csl_dd_resting_high_as_inverted_axes() {
+        let ini = lindbergh_controls(Some(&csl_dd()));
+        assert!(
+            ini.contains("P1_Gas = GC0_AXIS_RIGHTTRIGGER, JOY0_AXIS_1_INVERTED\n"),
+            "{ini}"
+        );
+        assert!(ini.contains("P1_Brake = GC0_AXIS_LEFTTRIGGER, JOY0_AXIS_4_INVERTED\n"));
+        let mut centred = csl_dd();
+        centred.emu.brake = Some(PedalAxis {
+            axis: 5,
+            rest: 0,
+            peak: -32768,
+        });
+        assert!(
+            lindbergh_controls(Some(&centred))
+                .contains("P1_Brake = GC0_AXIS_LEFTTRIGGER, JOY0_AXIS_5_NEGATIVE_HALF\n"),
+            "a centred pedal reads its half"
         );
     }
 
