@@ -78,6 +78,12 @@ ran into setting these games up, especially on Linux (details in
   start turned down: `patches/wal/0009` saves the card only with a whole
   write in it (the one before kept as `card.ic.bak`), and Alt+F4 waits for
   the write to finish.
+- **Initial D 6, 7 and 8 on Intel and AMD graphics (Linux).** Their shaders
+  are written for NVIDIA cards, so windowsarcadeloader translates them for
+  Mesa; the version we build left 53 of them to the game, among them every
+  stage background shader, and stages came out without textures (#33).
+  `patches/wal/0014` brings its newer translator, fixed so Mesa takes all
+  of them. NVIDIA cards run the original shaders, as before.
 - **Season 5's first boot**: the launcher sees the cabinet's system file
   appear and starts the game again by itself.
 - **Sound that doesn't crash**: the Wine prefix gets Microsoft's XAudio2

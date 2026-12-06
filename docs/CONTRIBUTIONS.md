@@ -12,6 +12,7 @@ status says so.
 | C3 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | Initial D 8 can't be closed with Alt+F4 on Windows: it only sets a flag on `WM_CLOSE`, and Alt+F4 never reaches its `WAL_WINDOW_POPUP` window; a `WAL_WINDOW_CLOSE` option ends the game on close requests | `docs/RUNTIME_NOTES.md`, "Initial D 8 ignoring Alt+F4"; `patches/wal/0007` | draft, for the owner. Verified on a Windows 11 PC with a CI build of the patch (Alt+F4 ended ID8, exit code 0, no leftovers). Not in upstream as of 2026-11-25 (`master` at `2bfe069`) |
 | C4 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | Initial D 8 crashes now and then on Windows, about 13 s in or on Start at the card cleaning screen: its texture class descriptor's global is cleared while a registered descriptor is in use; a `WAL_RINGEDGE_ADOPT_GLOBALS` option gives it back | `docs/RUNTIME_NOTES.md`, "a singleton read too early"; `patches/wal/0008` | draft, for the owner; **needs verification** (the second version on Windows; the first, a wait, was seen not to work) |
 | C5 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | the RingEdge card daemon saves the RFID chip after every write sub-command, so a game ended during Initial D's card write leaves a half-written card (counter 0 decremented, counter 1 not) that the game rejects; the chip is now saved only when its write is complete, and `WAL_WINDOW_CLOSE` waits for it | `docs/RUNTIME_NOTES.md`, "Initial D 8's card cut by Alt+F4"; `patches/wal/0009` | draft, for the owner; **needs verification** (a CI build on Windows, Alt+F4 on the distance screen, the card served at the next start). Depends on 0007 (`WAL_WINDOW_CLOSE`, C3) for the close hold |
+| C6 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | nvasm declares two address registers (`ADDRESS A0; ADDRESS A1;`) in Initial D 6 / 7 / 8's two-bone outline programs (`vedge*W2`), which Mesa refuses ("too many address registers declared"): one register, loaded again from each `ARL`'s saved source before a read | `docs/RUNTIME_NOTES.md`, "Initial D 6 / 7 / 8 shaders on Mesa"; `patches/wal/0014` (`single_address`) | draft, for the owner; **needs verification** in the game on Intel or AMD graphics (checked only by loading the translations in Mesa 26.3 llvmpipe). Not in upstream as of 2026-12-06 (`master` at `516fa0d`) |
 
 ## C1: windowsarcadeloader, `readonly_sections` and Windows' loader
 
@@ -175,3 +176,32 @@ Title: RingEdge card reader: Initial D's RFID card saved half-written when the g
 > (attach `patches/wal/0009-ringedge-card-complete-writes.patch`, made
 > against `4f42c6d` on top of this repository's other patches; it needs
 > 0007's `WAL_WINDOW_CLOSE`)
+
+## C6: windowsarcadeloader, two address registers Mesa refuses
+
+Title: nvasm: Initial D's two-bone outline programs declare two address registers, refused by Mesa
+
+> On Mesa (any driver: llvmpipe here; the limit is Mesa's
+> `MAX_VERTEX_PROGRAM_ADDRESS_REGS`, 1, in `src/mesa/main/config.h`), six
+> translated vertex programs of Initial D Arcade Stage 6, 7 and 8 fail to
+> load with "too many address registers declared": `vedge.asm_lbg`,
+> `vedgeW2.asm_lbg` and `vedge{E,F,S,}W2_1b59_*.asm_gl` in `data/V5SHADER`.
+> They load two bone indices (`ARL A0, R0; ARL A1, R1`) and nvasm keeps both
+> `ADDRESS A0; ADDRESS A1;`. Checked at `516fa0d` by translating every
+> program of the dumps and loading them with `glProgramStringARB` in a
+> surfaceless EGL context (Mesa 26.3.1, llvmpipe): 379 of 385 load, these
+> six don't.
+>
+> nvasm already loads each index again from a temporary saved at the `ARL`
+> (`ARL A1.x, _wSA1.w`) before each use, so one register is enough: the
+> patch below declares only the first, remembers each register's last `ARL`
+> source, and before a statement that reads a register's index loads the
+> kept register from that source when it holds another one. A statement that
+> reads two registers, an `ARL` of another component, or a source written
+> between its `ARL` and a read leave the program untranslated. With it all
+> 385 load. Tests in `nvasm.rs`.
+>
+> (attach the `single_address` part of `patches/wal/0014-ringedge-nvasm-for-mesa.patch`;
+> the patch is made against `4f42c6d`, where it also brings `516fa0d`'s
+> nvasm to the RingEdge payload)
+
