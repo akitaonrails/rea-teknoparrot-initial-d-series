@@ -306,6 +306,15 @@ during that run). A game that couldn't start is also noted in
   last write was cut (the game was closed or crashed on the total distance
   screen). `docs/CARD_FILES.md` shows how to check the card and repair it
   by hand, or put back `card.ic.bak`.
+- **The pedals do nothing or stop short**: calibrate them in the Controls
+  page; the calibration (`wheel.ini`) is what lindbergh-loader and Flycast
+  are given too.
+- **A direct-drive wheel (Fanatec CSL DD / GT DD Pro, MOZA, Simucube…)
+  shakes from side to side**: the launcher plays the Windows-built games'
+  force feedback at 50 % on a direct-drive base. At the 270° cabinet lock
+  on a 1080° wheel every degree you turn is four in the game, so a
+  centring force feels four times as stiff; lower your wheel software's
+  strength, or raise its damper, if it still oscillates.
 - **Something else**: the
   [bug report form](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/new?template=bug-report.yml)
   asks for what we need.
