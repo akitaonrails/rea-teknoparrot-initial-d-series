@@ -35,8 +35,10 @@ All notable changes to this launcher. The format follows
 
 ### Changed
 
-- Needs rea-launcher-sdk with `hub::wheel_map` and
-  `feeder::Tuning::direct_drive_gain` (unreleased; the next SDK tag).
+- Updated rea-launcher-sdk to v0.13.0 (`hub::wheel_map`,
+  `feeder::Tuning::direct_drive_gain`; the hub measures the screen in pixels
+  on Wayland and draws 10 frames a second while a game runs,
+  [#33](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/33)).
 
 ## 0.6.12 - 2026-12-04
 
