@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-06
+
 ### Fixed
 
 - Force feedback no longer rocks a direct-drive wheel (Fanatec CSL DD…):
