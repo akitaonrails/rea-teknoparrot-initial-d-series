@@ -243,6 +243,10 @@ bind10 = 4:btn_a\nbind11 = 22:btn_b\nbind12 = 64:insert_card\n";
 /// render size so `-ResX`/`-ResY` matches the window. RingEdge's
 /// `WAL_RINGEDGE_GL_SCALE` is left at the profile's `1360x768` (the game's
 /// own framebuffer size that `glscale` copies from the lower-left corner).
+/// windowsarcadeloader's switch for its fake DirectInput without devices
+/// (`payload-common`'s `dinput.rs`).
+pub const DINPUT_DISABLE: &str = "WAL_DINPUT_DISABLE";
+
 pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
     let mut out = String::from(
         "# Written by the launcher before every start.\n\
@@ -250,6 +254,18 @@ pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
          gamescope:\n  enabled: false\n",
     );
     out.push_str(&format!("port: {port}\n"));
+    if let Route::Wal {
+        system: "ringedge", ..
+    } = game.route
+    {
+        // The launcher drives the RingEdge games through the payload's JVS
+        // board only. windowsarcadeloader's fake DirectInput (no devices,
+        // zeroed states) keeps the game's own DirectInput8Create from also
+        // reading the PC's keyboard, mouse and pads, such as the keyboard
+        // and mouse layout Steam Input sends when the game window has focus
+        // (#32). The profiles of 6, 7 and 8 don't set it themselves.
+        out.push_str(&format!("env:\n  {DINPUT_DISABLE}: \"1\"\n"));
+    }
     if let Route::Wal { system: "alls", .. } = game.route {
         out.push_str(&format!(
             "args: [launch=Cabinet, -Master, -culture=en, -ResX={}, -ResY={}, -NotInstalled]\n",
@@ -479,6 +495,21 @@ mod tests {
         args.iter()
             .position(|a| a == flag)
             .and_then(|i| args.get(i + 1).cloned())
+    }
+
+    #[test]
+    fn ringedge_games_get_the_fake_directinput_and_the_others_keep_theirs() {
+        for id in [GameId::Id6, GameId::Id7, GameId::Id8] {
+            let layer = wal_layer(game(id), Size::new(1360, 768), 34100);
+            assert!(
+                layer.contains("\nenv:\n  WAL_DINPUT_DISABLE: \"1\"\n"),
+                "{id:?}: {layer}"
+            );
+        }
+        for id in [GameId::Zero, GameId::TheArcade3, GameId::TheArcade5] {
+            let layer = wal_layer(game(id), Size::new(1920, 1080), 34100);
+            assert!(!layer.contains(DINPUT_DISABLE), "{id:?}: {layer}");
+        }
     }
 
     #[test]

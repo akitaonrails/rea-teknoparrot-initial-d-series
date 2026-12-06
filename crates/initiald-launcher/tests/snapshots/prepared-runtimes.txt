@@ -109,6 +109,8 @@ reshade: false
 gamescope:
   enabled: false
 port: <free>
+env:
+  WAL_DINPUT_DISABLE: "1"
 file data/wal/layer-ta5.yaml
 # Written by the launcher before every start.
 runner: runner

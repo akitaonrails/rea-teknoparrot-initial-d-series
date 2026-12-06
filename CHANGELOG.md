@@ -6,6 +6,17 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Initial D 6 AA, 7 AAX and 8 Infinity: the game's own DirectInput now gets
+  windowsarcadeloader's fake one, with no devices (`WAL_DINPUT_DISABLE=1` in
+  the launcher's profile layer). The launcher already drives these games
+  through the JVS board. Without this, the game could also read the PC's
+  keyboard, mouse and pads itself, for example the keyboard and mouse layout
+  Steam Input sends while the game window has focus
+  ([#32](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/32)).
+  Not yet seen in a real game run: check it before release.
+
 ## 0.8.0 - 2026-12-14
 
 ### Added
@@ -119,6 +130,7 @@ All notable changes to this launcher. The format follows
   `feeder::Tuning::direct_drive_gain`; the hub measures the screen in pixels
   on Wayland and draws 10 frames a second while a game runs,
   [#33](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/33)).
+||||||| parent of b57b654 (fix(ringedge): give Initial D 6/7/8 the fake DirectInput (WAL_DINPUT_DISABLE))
 
 ## 0.6.12 - 2026-12-04
 
