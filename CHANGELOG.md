@@ -6,6 +6,22 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated bundled Linux Wine runner to GE-Proton 11-17
+  ([#35](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/35)).
+- Documented existing keyboard bindings for Stage 4 and 5 (lindbergh-loader)
+  alongside Ver. 1-3 (Flycast), and noted that the windowsarcadeloader titles
+  require a gamepad or steering wheel
+  ([#34](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/34)).
+
+### Fixed
+
+- Narrowed `flycast-win` in `packaging/upstream-watch.txt` to
+  `flycast-win64-*.zip` so the weekly watch compares the Windows archive
+  instead of matching `flycast-macOS-*.zip` first
+  ([#36](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/36)).
+
 ## 0.7.1 - 2026-12-06
 
 ### Fixed

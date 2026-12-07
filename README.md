@@ -252,9 +252,13 @@ The first boot of a RingEdge or Nu game asks you to centre the wheel and
 press Start; a "Card Stocker Cleaning" notice on later boots is closed
 with View change. Zero and THE ARCADE touch your Aime card automatically
 when prompted (press X to touch it manually). The NAOMI 2 games (Flycast)
-read pads with Flycast's own mapping; on the keyboard: 5 coin, Enter start,
-arrows steer and shift, Z gas, X brake, A view change, F1 test, F2 service,
-F7 insert card.
+read pads with Flycast's own mapping; on the keyboard: `5` coin, `Enter`
+start, arrows steer and shift, `Z` gas, `X` brake, `A` view change, `F1`
+test, `F2` service, `F7` insert card. Stage 4 and 5 (lindbergh-loader on
+Linux) also take keyboard input (`5` coin, `1` start, Left/Right steer,
+Up/Down gas and brake, `A`/`Z` shift up and down, `V` view change, `F7`
+insert card, `T` test, `S` service). Stage 6, 7, 8, Zero and THE ARCADE
+currently require a gamepad or steering wheel.
 
 ## Options
 

@@ -7,7 +7,7 @@
 #               arcade-launcher.exe (its Windows build, linked with LLD), payloads/,
 #               systemprofiles/  (needs Rust with the i686/x86_64-pc-windows-gnu targets, MinGW,
 #               LLD and mono's mcs); not rebuilt while its commit and patches are unchanged
-#   runner/     GE-Proton 11-16
+#   runner/     GE-Proton 11-17
 #   winetricks  windowsarcadeloader installs native XAudio with it
 #   bin/        cabextract 1.11 (GPL-3.0), so winetricks' xact verb works on SteamOS / Linux
 #               without a host cabextract package
@@ -34,7 +34,7 @@ LINDBERGH_REPO=https://github.com/lindbergh-loader/lindbergh-loader
 LINDBERGH_COMMIT=0af606d845b70339c335785c0eba68b47b78df3c
 WAL_REPO=https://github.com/aderumier/windowsarcadeloader
 WAL_COMMIT=4f42c6d86ddaaa9d2e4e8c21e0046bb3027b111d
-RUNNER=GE-Proton11-16-x86_64
+RUNNER=GE-Proton11-17-x86_64
 
 # fetch NAME: the pinned download NAME in the work folder (its path)
 fetch() {

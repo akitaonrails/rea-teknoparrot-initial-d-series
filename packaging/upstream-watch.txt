@@ -9,4 +9,4 @@
 # aarch64 and .sha512sum files first, so `GE-Proton*-x86_64.tar.gz` matches
 # only the x86_64 runner tarball.
 runner GloriousEggroll/proton-ge-custom GE-Proton*-x86_64.tar.gz
-flycast-win flyinghead/flycast flycast-*-*.zip
+flycast-win flyinghead/flycast flycast-win64-*.zip
