@@ -6,6 +6,14 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Documented which RingEdge executables Initial D 6, 7, and 8 actually run,
+  why HyperTech CrackProof cabinet binaries (`InitialD8_GLW_RE_SBZZ.exe`,
+  `ServerBoxD8_RE_SBZZ.exe`, `mtype_SBZZ.exe`) can be omitted, and that a
+  dump's `winmm.dll` English patch is optional
+  ([#37](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/37)).
+
 ## 0.7.2 - 2026-12-07
 
 ### Changed

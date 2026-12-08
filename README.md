@@ -332,6 +332,22 @@ during that run). A game that couldn't start is also noted in
   than lowering it, or widen the steering lock: at the 270° cabinet lock
   on a 1080° wheel every degree you turn is four in the game, so a
   centring force feels four times as stiff.
+- **Antivirus warnings on RingEdge dumps (Initial D 6, 7, 8) and `winmm.dll`**:
+  the launcher only verifies and runs the unpacked game executable
+  (`id6_dump_.exe`, `InitialD7_GLW_RE_SBYD.exe`, or
+  `InitialD8_GLW_RE_SBZZ_redumped_.exe`, SHA-256
+  `ce8e3c35cf41b08c922e42400187ddd525d27c2f1aae6d634659f918c63d7fec`), plus
+  `picodaemon.exe` for the card reader (every accepted main-file SHA-256 and
+  CHD SHA-1 lives in `crates/initiald-core/src/catalog.rs`, and
+  `initiald-launcher --list` checks your folder against them). The original
+  HyperTech CrackProof-packed cabinet binaries (`InitialD6_GLW_RE_SBUU.exe`,
+  `InitialD8_GLW_RE_SBZZ.exe`, `ServerBoxD8_RE_SBZZ.exe`, `mtype_SBZZ.exe`)
+  trip generic packer heuristics in antivirus scanners, are never run for
+  single-player offline play, and can be left out of the folder. Some Initial D
+  8 packs also include a third-party `winmm.dll` English-text proxy DLL that
+  Windows loads automatically from the game folder; the launcher neither
+  requires nor verifies `winmm.dll`, and removing it runs the game with
+  Windows's own `winmm.dll` and Japanese menus.
 - **Something else**: the
   [bug report form](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/new?template=bug-report.yml)
   asks for what we need.
