@@ -18,7 +18,7 @@ use initiald_core::settings::{Look, Settings};
 use rea_launcher::catalog::Host;
 use rea_launcher::gamescope::{Crt, Size, Upscaler};
 use rea_launcher::linkfarm::{Item, Op};
-use rea_launcher::wheel::{Control, Controls};
+use rea_launcher::wheel::{Control, Controls, SteeringLock};
 
 /// A path as the snapshot spells it on every system (Windows joins with `\`).
 fn p(path: &Path) -> String {
@@ -84,6 +84,8 @@ fn variants() -> Vec<(&'static str, Settings, bool)> {
         sharpness: 12,
         crt: Crt::Lottes,
         fullscreen: false,
+        steering_lock: SteeringLock::Degrees(540),
+        force_feedback: Some(80),
         deadzone: 0.2,
     };
     let linear = Settings {

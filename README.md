@@ -99,12 +99,17 @@ ran into setting these games up, especially on Linux (details in
 - **One hub for the whole series**, with an original illustration per game,
   driven by pad, keyboard or mouse.
 - **Wheel and pad support for every game.** Pads and wheels are read once
-  with SDL: analog steering and pedals, a stick dead zone, D-pad and wheel
-  hat menu navigation, sequential shifting on the shoulder buttons or a
-  wheel's paddles, wheels recognised from the SDK's table. The Windows-built
-  games get them through windowsarcadeloader's virtual stick, and their
-  force feedback is played back on your wheel. The Controls page shows live
-  steering, pedals and buttons.
+  with SDL: analog steering and pedals, per-game steering lock (270 degrees
+  by default, matching the cabinets) and force feedback strength, a stick
+  dead zone, D-pad and wheel hat menu navigation, sequential shifting on the
+  shoulder buttons or a wheel's paddles, and 6-speed H-pattern shifting for
+  Zero and THE ARCADE (Logitech Driving Force Shifter gates seeded on G25,
+  G27, G29, G920 and G923 bases, or remapped interactively on the Controls
+  page across wheel-port and USB shifters). The Windows-built games get them
+  through windowsarcadeloader's virtual stick, and their force feedback is
+  played back on your wheel (with Sega `838-15069` constant-force polarity
+  fixed for Zero and THE ARCADE in `patches/wal/0015`). The Controls page
+  shows live steering, pedals and buttons.
 - **Cards and saves in one place.** Every game in the series saves progress
   through its emulated card reader or local Aime server (magnetic cards for
   Ver. 1–5, RFID license cards for 6–8, local Aime profiles for Zero and
@@ -224,11 +229,11 @@ screen); a game whose picture you never set starts with the one for your
 screen, and changing a picture row by hand (or a picture option on the
 command line) makes it *Custom*. On Linux the command line doesn't know
 your screen: `--play` then uses the look for 1920×1080 for that run only
-and leaves the choice to the window. The other
-rows: the size the game draws at and the stick dead zone; on Linux
-also the size shown on the screen, the upscaler and its sharpness, and full
-screen. On Windows the Linux-only rows are shown switched off, with the
-reason. **Folders and BIOS** opens the page where you add game folders and
+and leaves the choice to the window. The other rows: the size the game draws at, the wheel's steering lock and
+force feedback strength (for the games the launcher feeds, Stage 6 through
+THE ARCADE), and the stick dead zone; on Linux also the size shown on the
+screen, the upscaler and its sharpness, and full screen. On Windows the
+Linux-only rows are shown switched off, with the reason. **Folders and BIOS** opens the page where you add game folders and
 the NAOMI 2 BIOS; **Rescan** looks through the folders again.
 
 The whole window works with a pad: the d-pad moves, A chooses, B goes
@@ -263,12 +268,15 @@ currently require a gamepad or steering wheel.
 ## Options
 
 Per game, in the Settings window or on the command line (`--help` lists
-them): the size the game draws at and the stick dead zone; on Linux also
+them): the size the game draws at, the wheel's steering lock (`180`, `270`,
+`360`, `540`, `900`, `full`) and force feedback strength (`0` to `200`
+percent, or unset for automatic), and the stick dead zone; on Linux also
 the size shown on screen, the upscaler (FSR 1, NIS, smooth, sharp pixels)
 and its sharpness, and full screen.
 
 ```sh
 initiald-launcher --play id6
+initiald-launcher --set ta5 --steering-lock 270 --force-feedback 80
 initiald-launcher --set id5 --look steam_deck
 initiald-launcher --set id5 --render 3840x2160 --output 3840x2160 --upscaler fsr
 ```
@@ -332,6 +340,17 @@ during that run). A game that couldn't start is also noted in
   than lowering it, or widen the steering lock: at the 270° cabinet lock
   on a 1080° wheel every degree you turn is four in the game, so a
   centring force feels four times as stiff.
+- **Windows Defender or another scanner flags the Windows `.zip` download**:
+  every release archive is built directly on GitHub-hosted runners from
+  pinned commits in `.github/workflows/build.yml` without binary signing
+  certificates, and `wal-loader.exe` / `wal-loader64.exe` start the game
+  suspended to attach `wal_ringedge.dll` or `wal_alls.dll`, a pattern
+  generic machine-learning heuristics (`Trojan:Script/Wacatac.B!ml`,
+  `Bearfoos.A!ml`) often flag on unsigned archives. Always verify your
+  download against the SHA-256 listed on the GitHub Release page
+  (`Get-FileHash InitialDLauncher-*-windows-x86_64.zip -Algorithm SHA256`
+  in PowerShell, or `gh attestation verify InitialDLauncher-*-windows-x86_64.zip --repo akitaonrails/rea-teknoparrot-initial-d-series`)
+  before adding an exclusion or submitting the false positive to Microsoft.
 - **Antivirus warnings on RingEdge dumps (Initial D 6, 7, 8) and `winmm.dll`**:
   the launcher only verifies and runs the unpacked game executable
   (`id6_dump_.exe`, `InitialD7_GLW_RE_SBYD.exe`, or

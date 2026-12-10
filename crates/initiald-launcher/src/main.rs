@@ -410,9 +410,10 @@ fn play(
         let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         Feed::Script(Script::parse::<Button>(&text).map_err(|e| format!("{}: {e}", f.display()))?)
     } else if let Some(i) = &input {
+        input::ensure_default_h_shifter(i);
         Feed::Devices {
             tx: i.sender(),
-            deadzone: settings.deadzone,
+            tuning: input::tuning(&settings),
         }
     } else {
         Feed::None

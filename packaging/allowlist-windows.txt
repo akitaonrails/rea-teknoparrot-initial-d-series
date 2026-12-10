@@ -10,8 +10,14 @@ licenses/windowsarcadeloader-LICENSE.txt
 licenses/SDL2-LICENSE.txt
 licenses/Flycast-LICENSE.txt
 components/wal/arcade-launcher.exe
-components/wal/payloads/*
-components/wal/systemprofiles/*
+components/wal/payloads/wal-loader.exe
+components/wal/payloads/wal-loader64.exe
+components/wal/payloads/wal_ringedge.dll
+components/wal/payloads/wal_alls.dll
+components/wal/payloads/wal_alls32.dll
+components/wal/systemprofiles/ringedge/*
+components/wal/systemprofiles/seganu/*
+components/wal/systemprofiles/alls/*
 components/flycast/flycast.exe
 components/vcredist/vcredist_x86.exe
 components/directx/DXSETUP.exe

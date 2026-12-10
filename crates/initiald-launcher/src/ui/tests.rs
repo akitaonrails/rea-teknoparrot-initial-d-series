@@ -11,7 +11,7 @@ use initiald_core::settings::Look;
 use rea_launcher::gamescope::{Size, Upscaler};
 use rea_launcher::hub::{Page, Tab};
 use rea_launcher::library::Entry;
-use rea_launcher::wheel::{Controls, Kind};
+use rea_launcher::wheel::{Controls, Kind, SteeringLock};
 use rea_launcher_native::feeder::{DeviceInfo, Snapshot};
 use rea_launcher_ui::egui::accesskit::Role;
 use rea_launcher_ui::egui::{self, Vec2};
@@ -428,7 +428,9 @@ type Change = Box<dyn Fn(&mut Settings)>;
 fn every_settings_row_reaches_its_file() {
     let t = tempfile::tempdir().unwrap();
     let mut h = hub(t.path());
-    let file = crate::paths::in_dir(t.path()).settings(GAMES[0].slug);
+    let g = ready();
+    select(&mut h, g.slug);
+    let file = crate::paths::in_dir(t.path()).settings(g.slug);
     // a picture value set: the file is the player's, no look is decided
     let notes = "# my notes\nfuture_key = 7\ncrt = lottes\nupscaler = fsr\n";
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -436,7 +438,7 @@ fn every_settings_row_reaches_its_file() {
     open_tab(&mut h, Tab::Settings);
     assert!(!says(&h, "CRT"), "no row for the CRT look");
     let mut expect = Settings::parse(notes).0;
-    let steps: [(&str, &str, Change); 6] = [
+    let steps: [(&str, &str, Change); 8] = [
         (
             "Game render size",
             "next",
@@ -450,12 +452,22 @@ fn every_settings_row_reaches_its_file() {
         ("Upscaler", "next", Box::new(|s| s.upscaler = Upscaler::Nis)),
         ("Sharpness", "next", Box::new(|s| s.sharpness = 6)),
         ("Fullscreen", "next", Box::new(|s| s.fullscreen = false)),
+        (
+            "Steering lock",
+            "next",
+            Box::new(|s| s.steering_lock = SteeringLock::Degrees(360)),
+        ),
+        (
+            "Force feedback",
+            "next",
+            Box::new(|s| s.force_feedback = Some(60)),
+        ),
         ("Dead zone", "next", Box::new(|s| s.deadzone = 0.06)),
     ];
     for (label, way, change) in &steps {
         click_button(&mut h, &format!("{label}: {way}"));
         change(&mut expect);
-        let (saved, text) = settings_of(t.path(), GAMES[0].slug);
+        let (saved, text) = settings_of(t.path(), g.slug);
         assert_eq!(saved, expect, "{label}\n{text}");
         assert!(
             text.starts_with("# my notes\nfuture_key = 7\ncrt = lottes\nupscaler = "),
@@ -463,10 +475,10 @@ fn every_settings_row_reaches_its_file() {
         );
         assert!(says(&h, "Saved."), "{label}");
     }
-    let (_, text) = settings_of(t.path(), GAMES[0].slug);
+    let (_, text) = settings_of(t.path(), g.slug);
     assert!(text.ends_with(
         "upscaler = nis\nrender = 1920x1080\noutput = 2560x1440\nsharpness = 6\n\
-         fullscreen = false\ndeadzone = 0.06\n"
+         fullscreen = false\nsteering_lock = 360\nforce_feedback = 60\ndeadzone = 0.06\n"
     ));
 }
 
@@ -475,13 +487,19 @@ fn every_settings_row_reaches_its_file() {
 fn on_windows_the_gamescope_rows_are_off_and_say_why() {
     let t = tempfile::tempdir().unwrap();
     let mut h = hub(t.path());
+    select(&mut h, ready().slug);
     open_tab(&mut h, Tab::Settings);
     for label in ["Output size", "Upscaler", "Sharpness", "Fullscreen"] {
         let row = h.get_by_role_and_label(Role::Button, label);
         assert!(testing::disabled(&row), "{label}");
         assert!(testing::description(&row).unwrap().contains("gamescope"));
     }
-    for label in ["Game render size", "Dead zone"] {
+    for label in [
+        "Game render size",
+        "Steering lock",
+        "Force feedback",
+        "Dead zone",
+    ] {
         assert!(!testing::disabled(
             &h.get_by_role_and_label(Role::Button, label)
         ));
@@ -678,6 +696,77 @@ fn a_127_button_wheel_remaps_axes_and_high_buttons_and_resets() {
     click_button(&mut h, "Reset");
     assert!(says(&h, "Back to the default wheel layout. Saved."));
     assert!(!paths.wheel_file().exists());
+}
+
+#[test]
+fn h_shifter_wizard_captures_six_gates_on_an_auxiliary_usb_shifter() {
+    use rea_launcher::wheel::{DeviceId, DeviceState, Source, wizard};
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path());
+    let wheel_id = DeviceId {
+        name: "Logitech G920 Driving Force Racing Wheel".into(),
+        vid: 0x046d,
+        pid: 0xc262,
+        guid: "030000006d04000062c2000000000000".into(),
+    };
+    let shifter_id = DeviceId {
+        name: "TH8A Shifter".into(),
+        vid: 0x044f,
+        pid: 0xb660,
+        guid: "030000004f04000060b6000000000000".into(),
+    };
+    let wheel_rest = DeviceState {
+        axes: vec![0, 32767, 32767],
+        buttons: vec![false; 19],
+    };
+    let shifter_rest = DeviceState {
+        axes: vec![],
+        buttons: vec![false; 8],
+    };
+    let profile = WheelProfile::guess(
+        wheel_id.clone(),
+        &wheel_rest,
+        Some((Button::GearUp, Button::GearDown)),
+    );
+    let mut snap = two_devices();
+    snap.devices[1].name = "Logitech G920 Driving Force Racing Wheel".into();
+    h.state_mut().backend_mut().snapshot = snap;
+    h.state_mut().backend_mut().wheel_state = Some((
+        profile,
+        vec![(wheel_id, wheel_rest), (shifter_id, shifter_rest.clone())],
+    ));
+    open_tab(&mut h, Tab::Controls);
+    // Logitech G920 seeds buttons 13-18 out of the box before remapping
+    assert!(says(&h, "H-shifter: BUTTON 13-18. Change"));
+
+    click_button(&mut h, "H-shifter: BUTTON 13-18. Change");
+    assert!(says(&h, "Shift into Gear 1 (1/6"));
+    h.run_steps((wizard::WARM_UP_TICKS as usize) + 2);
+
+    // Slot through all 6 gates directly without returning to neutral in between
+    for gate in 0..6 {
+        let mut st = shifter_rest.clone();
+        st.buttons[gate] = true;
+        h.state_mut().backend_mut().wheel_state.as_mut().unwrap().1[1].1 = st;
+        h.run_steps(2);
+    }
+    assert!(says(&h, "H-shifter: AUX BUTTON 1-6. Saved."));
+
+    let paths = crate::paths::in_dir(t.path());
+    let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
+    let saved_profile = WheelProfile::<Button>::from_cfg(&ini).unwrap();
+    for (gate, gear) in Button::H_SHIFTER.into_iter().enumerate() {
+        assert!(
+            saved_profile.buttons.iter().any(|(b, bind)| {
+                *b == gear && bind.source == Source::Aux && bind.button == gate
+            }),
+            "{gear:?} missing in:\n{ini}"
+        );
+    }
+
+    // Also verify the wheel layout fits 720p and 800p with 10 rows and 14 live buttons
+    let misfits = hub_testing::misfits(&h);
+    assert!(misfits.is_empty(), "{misfits:#?}");
 }
 
 // ------------------------------------------------------------ layout

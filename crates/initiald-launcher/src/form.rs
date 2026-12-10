@@ -11,6 +11,7 @@ use std::path::Path;
 use initiald_core::settings::{self, LOOK_KEYS, Look, PICTURE_KEYS, Settings};
 use rea_launcher::gamescope::{Size, Upscaler};
 use rea_launcher::hub::{pick, size_name};
+use rea_launcher::wheel::SteeringLock;
 use rea_launcher_ui::hub::HubForm;
 
 /// Output sizes offered in the window; any other saved size is kept.
@@ -29,12 +30,17 @@ const RENDERS: [Option<Size>; 4] = [
 ];
 
 const SHARPNESS_OFF: &str = "Only FSR 1 and NVIDIA Image Scaling use sharpness.";
+pub const WHEEL_OWN: &str =
+    "This game reads your wheel itself: set the lock and strength in your wheel's software.";
+const FFB_STEP: i32 = 10;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Form {
     pub settings: Settings,
     /// The cabinet's own screen size, for "native" and the looks.
     native: Size,
+    /// The launcher feeds this game's controls (the wheel options apply).
+    pub feeds_input: bool,
     /// The player's screen, for the looks.
     screen: Option<(u32, u32)>,
     /// The keys the player changed: the only ones a save writes.
@@ -70,6 +76,7 @@ impl Form {
         Self {
             settings,
             native,
+            feeds_input: true,
             screen,
             changed: Vec::new(),
         }
@@ -97,13 +104,23 @@ impl HubForm for Form {
             "upscaler" => s.upscaler.label().to_string(),
             "sharpness" => s.sharpness.to_string(),
             "fullscreen" => if s.fullscreen { "On" } else { "Off" }.to_string(),
+            "steering_lock" => s.steering_lock.label(),
+            "force_feedback" => match s.force_feedback {
+                None => "Auto".into(),
+                Some(0) => "Off".into(),
+                Some(n) => format!("{n}%"),
+            },
             "deadzone" => format!("{:.0}%", s.deadzone * 100.0),
             _ => String::new(),
         }
     }
 
     fn disabled(&self, key: &str) -> Option<String> {
-        (key == "sharpness" && !self.settings.upscaler.sharpens()).then(|| SHARPNESS_OFF.into())
+        match key {
+            "sharpness" if !self.settings.upscaler.sharpens() => Some(SHARPNESS_OFF.into()),
+            "steering_lock" | "force_feedback" if !self.feeds_input => Some(WHEEL_OWN.into()),
+            _ => None,
+        }
     }
 
     fn adjust(&mut self, key: &str, d: i32, wrap: bool) -> bool {
@@ -129,6 +146,21 @@ impl HubForm for Form {
             "upscaler" => s.upscaler = pick(&Upscaler::ALL, s.upscaler, d, wrap),
             "fullscreen" => s.fullscreen = !s.fullscreen,
             "sharpness" => s.sharpness = (i32::from(s.sharpness) + d).clamp(0, 20) as u8,
+            "steering_lock" => {
+                s.steering_lock = pick(&SteeringLock::STEPS, s.steering_lock, d, wrap)
+            }
+            // Auto sits below Off; from Auto the steps start at the
+            // direct-drive default, so neither way jumps to a strong force
+            "force_feedback" => {
+                s.force_feedback = match s.force_feedback {
+                    None => Some(
+                        (i32::from(rea_launcher::ffb::DIRECT_DRIVE_STRENGTH) + d * FFB_STEP)
+                            .clamp(0, 200) as u8,
+                    ),
+                    Some(0) if d < 0 => None,
+                    Some(n) => Some((i32::from(n) + d * FFB_STEP).clamp(0, 200) as u8),
+                };
+            }
             "deadzone" => {
                 let pct = (s.deadzone * 100.0).round() as i32 + d;
                 s.deadzone = pct.clamp(0, 30) as f32 / 100.0;
@@ -236,6 +268,30 @@ mod tests {
             f.adjust("deadzone", -1, false);
         }
         assert_eq!(f.settings.deadzone, 0.0);
+    }
+
+    #[test]
+    fn steering_lock_and_force_feedback_step_and_disable_when_unfed() {
+        let mut f = form();
+        assert_eq!(f.value("steering_lock"), "270°");
+        assert_eq!(f.value("force_feedback"), "Auto");
+        assert!(f.adjust("steering_lock", 1, false));
+        assert_eq!(f.settings.steering_lock, SteeringLock::Degrees(360));
+        assert!(f.adjust("force_feedback", 1, false));
+        assert_eq!(f.settings.force_feedback, Some(60));
+        assert_eq!(f.value("force_feedback"), "60%");
+        for _ in 0..6 {
+            f.adjust("force_feedback", -1, false);
+        }
+        assert_eq!(f.value("force_feedback"), "Off");
+        assert!(f.adjust("force_feedback", -1, false));
+        assert_eq!(f.value("force_feedback"), "Auto");
+
+        f.feeds_input = false;
+        assert_eq!(f.disabled("steering_lock").as_deref(), Some(WHEEL_OWN));
+        assert_eq!(f.disabled("force_feedback").as_deref(), Some(WHEEL_OWN));
+        assert!(!f.adjust("steering_lock", 1, false));
+        assert!(!f.adjust("force_feedback", 1, false));
     }
 
     #[test]

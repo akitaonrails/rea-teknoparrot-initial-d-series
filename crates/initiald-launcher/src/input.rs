@@ -4,12 +4,13 @@
 //! the force feedback it sends back to the wheel. The native loaders read
 //! SDL themselves.
 
-use initiald_core::input::{Button, StickLayout, default_pad_map};
+use initiald_core::input::{Button, StickLayout, apply_default_h_shifter, default_pad_map};
 use initiald_core::launch::PlayerWheel;
+use initiald_core::settings::Settings;
 use rea_launcher::hub::HubPaths;
 use rea_launcher::hub::bindings::Bindings;
 use rea_launcher::wheel::{Source, WheelProfile};
-use rea_launcher_native::feeder::{self, Frame, InputService, Wire};
+use rea_launcher_native::feeder::{self, Frame, InputService, Tuning, Wire};
 
 /// The player's pad layout: the cabinet's, with the changes saved in the
 /// data folder's `controls.cfg`. A file that can't be read leaves the
@@ -33,6 +34,34 @@ pub fn start(paths: &HubPaths, bindings: &Bindings<Button>) -> InputService {
         Some((Button::GearUp, Button::GearDown)),
         Some(paths.wheel_file()),
     )
+}
+
+/// Seeds Logitech Driving Force Shifter gates (buttons 12..=17) on the
+/// input thread's active wheel profile when a compatible Logitech wheel base
+/// is connected and has no H-shifter bound yet.
+pub fn ensure_default_h_shifter(svc: &InputService) {
+    if let Some((mut profile, live)) = svc.wheel_state()
+        && let Some((_, state)) = live.first()
+        && apply_default_h_shifter(&mut profile, state.buttons.len())
+    {
+        svc.set_wheel_profile(profile);
+    }
+}
+
+/// The player's wheel and pad options for one run. An unset force
+/// feedback strength is the game's own, or half of it on a direct-drive
+/// base; a strength the player set plays on every wheel.
+pub fn tuning(s: &Settings) -> Tuning {
+    Tuning {
+        deadzone: s.deadzone,
+        lock: s.steering_lock,
+        ffb_gain: s.force_feedback_gain(),
+        direct_drive_gain: match s.force_feedback {
+            Some(_) => None,
+            None => Tuning::default().direct_drive_gain,
+        },
+        ..Tuning::default()
+    }
 }
 
 /// The first wheel SDL sees, as lindbergh-loader and Flycast read it: its
@@ -85,7 +114,27 @@ impl Wire for Wal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rea_launcher::wheel::{Control, Controls};
+    use rea_launcher::wheel::{Control, Controls, SteeringLock};
+
+    #[test]
+    fn settings_reach_the_input_thread_tuning() {
+        let s = Settings {
+            steering_lock: SteeringLock::Degrees(540),
+            force_feedback: Some(50),
+            deadzone: 0.1,
+            ..Settings::default()
+        };
+        let t = tuning(&s);
+        assert_eq!(t.lock, SteeringLock::Degrees(540));
+        assert!((t.deadzone - 0.1).abs() < 1e-6);
+        assert_eq!(t.ffb_gain, 0.5);
+        assert_eq!(t.gain_for(0x0eb7, 0x0020), 0.5);
+
+        let t = tuning(&Settings::default());
+        assert_eq!(t.lock, SteeringLock::Degrees(270));
+        assert_eq!(t.gain_for(0x046d, 0xc262), 1.0);
+        assert_eq!(t.gain_for(0x0eb7, 0x0020), 0.5);
+    }
 
     #[test]
     fn a_frame_is_one_line_of_the_profiles_stick() {

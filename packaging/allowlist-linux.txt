@@ -13,8 +13,14 @@ licenses/cabextract-LICENSE.txt
 licenses/SDL2-copyright.txt optional
 components/bin/cabextract x
 components/wal/arcade-launcher x
-components/wal/payloads/*
-components/wal/systemprofiles/*
+components/wal/payloads/wal-loader.exe
+components/wal/payloads/wal-loader64.exe
+components/wal/payloads/wal_ringedge.dll
+components/wal/payloads/wal_alls.dll
+components/wal/payloads/wal_alls32.dll
+components/wal/systemprofiles/ringedge/*
+components/wal/systemprofiles/seganu/*
+components/wal/systemprofiles/alls/*
 components/runner/*
 components/winetricks x
 components/shaders/crt-lottes.fx

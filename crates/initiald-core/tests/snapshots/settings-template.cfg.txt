@@ -31,6 +31,17 @@ crt = off
 # Values: on or off.
 fullscreen = true
 
+# How far your wheel turns from full left to full right in the game; the
+# cabinets turned 270°.
+# Values: 180, 270, 360, 540, 900 or full.
+steering_lock = 270
+
+# The strength of the wheel's force feedback, in percent of the game's; 0
+# turns it off. Unset: the game's own, or half of it on a direct-drive
+# wheel.
+# Values: 0 to 200.
+#force_feedback =
+
 # How far a controller stick moves before the car starts to steer.
 # Values: 0.00 to 0.30.
 deadzone = 0.05

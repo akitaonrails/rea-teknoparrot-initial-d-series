@@ -4,9 +4,10 @@
 #               shipped in our packages) with patches/lindbergh applied, in a throwaway
 #               ubuntu:22.04 container (docker or podman)
 #   wal/        windowsarcadeloader (GPL-3.0) with patches/wal applied: arcade-launcher (Linux),
-#               arcade-launcher.exe (its Windows build, linked with LLD), payloads/,
-#               systemprofiles/  (needs Rust with the i686/x86_64-pc-windows-gnu targets, MinGW,
-#               LLD and mono's mcs); not rebuilt while its commit and patches are unchanged
+#               arcade-launcher.exe (its Windows build), and only Initial D's payloads and
+#               systemprofiles (ringedge, seganu, alls), all Windows targets linked with LLD
+#               (needs Rust with the i686/x86_64-pc-windows-gnu targets, MinGW and LLD); not
+#               rebuilt while its commit and patches are unchanged
 #   runner/     GE-Proton 11-17
 #   winetricks  windowsarcadeloader installs native XAudio with it
 #   bin/        cabextract 1.11 (GPL-3.0), so winetricks' xact verb works on SteamOS / Linux
@@ -72,18 +73,30 @@ wal)
   fi
   checkout "$WAL_REPO" "$WAL_COMMIT" "$work/windowsarcadeloader"
   for p in "$here"/patches/wal/*.patch; do git -C "$work/windowsarcadeloader" apply "$p"; done
-  (cd "$work/windowsarcadeloader" && ./build.sh)
-  # the Windows host build (patches/wal/0003), linked with LLD (GNU ld 2.47 mis-links Rust's
-  # Windows import tables)
+  # Build only the launchers and the RingEdge / ALLS payloads Initial D uses,
+  # linking every Windows PE target with LLD (GNU ld 2.47 mis-links Rust's
+  # Windows import tables, and unused arcade payloads triggered Defender heuristics, #38).
   (cd "$work/windowsarcadeloader" && \
-    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld" \
-    cargo build --release --target x86_64-pc-windows-gnu -p wal-winhost)
-  mkdir -p "$out/wal"
-  cp "$work/windowsarcadeloader/dist/arcade-launcher" "$out/wal/"
-  cp "$work/windowsarcadeloader/target/x86_64-pc-windows-gnu/release/arcade-launcher.exe" "$out/wal/"
+    export PATH="$HOME/.cargo/bin:$PATH" \
+      CARGO_TARGET_I686_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld" \
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C link-arg=-fuse-ld=lld" && \
+    cargo build --release -p wal-launcher ${LAUNCHER_FEATURES:+--features "$LAUNCHER_FEATURES"} && \
+    cargo build --release --target x86_64-pc-windows-gnu -p wal-winhost -p wal-payload-alls && \
+    cargo build --release --target x86_64-pc-windows-gnu -p wal-loader --bin wal-loader && \
+    cargo build --release --target i686-pc-windows-gnu -p wal-payload-ringedge -p wal-payload-alls && \
+    cargo build --release --target i686-pc-windows-gnu -p wal-loader --bin wal-loader)
   rm -rf "$out/wal/payloads" "$out/wal/systemprofiles"
-  cp -r "$work/windowsarcadeloader/dist/payloads" "$out/wal/payloads"
-  cp -r "$work/windowsarcadeloader/systemprofiles" "$out/wal/systemprofiles"
+  mkdir -p "$out/wal/payloads" "$out/wal/systemprofiles"
+  cp "$work/windowsarcadeloader/target/release/arcade-launcher" "$out/wal/"
+  cp "$work/windowsarcadeloader/target/x86_64-pc-windows-gnu/release/arcade-launcher.exe" "$out/wal/"
+  cp "$work/windowsarcadeloader/target/i686-pc-windows-gnu/release/wal-loader.exe" "$out/wal/payloads/wal-loader.exe"
+  cp "$work/windowsarcadeloader/target/x86_64-pc-windows-gnu/release/wal-loader.exe" "$out/wal/payloads/wal-loader64.exe"
+  cp "$work/windowsarcadeloader/target/i686-pc-windows-gnu/release/wal_ringedge.dll" "$out/wal/payloads/wal_ringedge.dll"
+  cp "$work/windowsarcadeloader/target/x86_64-pc-windows-gnu/release/wal_alls.dll" "$out/wal/payloads/wal_alls.dll"
+  cp "$work/windowsarcadeloader/target/i686-pc-windows-gnu/release/wal_alls.dll" "$out/wal/payloads/wal_alls32.dll"
+  for sys in ringedge seganu alls; do
+    cp -r "$work/windowsarcadeloader/systemprofiles/$sys" "$out/wal/systemprofiles/$sys"
+  done
   cp "$work/windowsarcadeloader/LICENSE" "$out/wal/LICENSE"
   echo "$stamp" > "$out/wal/.stamp"
   ;;

@@ -6,13 +6,44 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- Per-game `Steering lock` (`180`, `270` arcade cabinet default, `360`, `540`,
+  `900`, `full`) and `Force feedback` (`Auto`, `Off`, `10%` to `200%`) settings
+  in the Settings tab and CLI (`--steering-lock`, `--force-feedback`) for Stage
+  6, 7, 8, Zero Ver. 2, and THE ARCADE Season 3 and 5
+  ([#40](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/40)).
+- 6-speed H-pattern shifter support (`Gear 1` through `Gear 6`, mapped to
+  `windowsarcadeloader` `kp1` through `kp6`) for Arcade Stage Zero Ver. 2 and
+  THE ARCADE Season 3 and 5, with automatic default bindings (`BUTTON 13-18`)
+  on Logitech G25, G27, G29, G920, and G923 bases and a 6-gate `H-shifter`
+  capture wizard on the Controls tab supporting wheel-port and standalone USB
+  shifters
+  ([#40](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/40)).
+
 ### Changed
 
+- Pruned `components/wal/payloads/` and `components/wal/systemprofiles/` to ship
+  only the five Initial D loader and payload binaries (`wal-loader.exe`,
+  `wal-loader64.exe`, `wal_ringedge.dll`, `wal_alls.dll`, `wal_alls32.dll`) and
+  three profile directories (`ringedge`, `seganu`, `alls`), all linked with LLD,
+  and documented release archive SHA-256 and GitHub build-attestation
+  verification in `README.md`
+  ([#38](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/38)).
 - Documented which RingEdge executables Initial D 6, 7, and 8 actually run,
   why HyperTech CrackProof cabinet binaries (`InitialD8_GLW_RE_SBZZ.exe`,
   `ServerBoxD8_RE_SBZZ.exe`, `mtype_SBZZ.exe`) can be omitted, and that a
   dump's `winmm.dll` English patch is optional
   ([#37](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/37)).
+
+### Fixed
+
+- Arcade Stage Zero Ver. 2 and THE ARCADE Season 3 and 5: fixed inverted
+  constant-force direction and full-left `84 00 00` resting pull in
+  `wal_alls.dll` (`patches/wal/0015-alls-ffb-constant-force-direction.patch`)
+  so Sega `838-15069` command `0x84` opposes turns instead of pulling the wheel
+  into full lock
+  ([#40](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/40)).
 
 ## 0.7.2 - 2026-12-07
 

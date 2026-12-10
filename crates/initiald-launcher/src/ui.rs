@@ -5,20 +5,26 @@
 //! prepares its session (the lindbergh-loader build and Visual C++ 2008
 //! setup stages included) and shows the controllers.
 
-use std::path::PathBuf;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use initiald_core::catalog::{GAMES, Game, Route};
-use initiald_core::input::Button;
+#[cfg(test)]
+use initiald_core::input::apply_default_h_shifter;
+use initiald_core::input::{Button, describe_h_shifter};
 use initiald_core::settings::{self, Settings};
 use rea_launcher::catalog::{Host, Support};
 use rea_launcher::cfg::OptionSpec;
+use rea_launcher::fsx;
 use rea_launcher::hub::bindings::{Bindings, WheelRebind, WheelRebindStep, reset_wheel_file};
 use rea_launcher::hub::{HubConfig, HubPaths, Input};
 use rea_launcher::library::{self, HashCache, Library, Scan};
 use rea_launcher::log::Log;
 use rea_launcher::pad::PadNav;
-use rea_launcher::wheel::{Control, PadInput, WheelProfile};
+use rea_launcher::wheel::wizard::{self, Status, Step, Wizard};
+use rea_launcher::wheel::{Control, DeviceId, DeviceState, PadInput, WheelProfile};
 use rea_launcher_native::feeder::{self, InputService};
 use rea_launcher_ui::egui::Color32;
 use rea_launcher_ui::hub::{
@@ -62,7 +68,7 @@ pub const WORDS: HubWords = HubWords {
 pub fn spec(paths: HubPaths) -> HubSpec {
     HubSpec {
         theme: THEME,
-        layout: HubLayout::DEFAULT,
+        layout: HubLayout::COMPACT_ROWS,
         words: WORDS,
         fields: &FIELDS,
         paths,
@@ -93,6 +99,83 @@ fn hub_games() -> Vec<HubGame> {
         .collect()
 }
 
+const WHEEL_HEADER: &str = "wheel.ini - written by the launcher";
+
+enum ActiveWheelRebind {
+    Single(WheelRebind<Button>),
+    HShifter {
+        wizard: Wizard<Button>,
+        devices: Vec<DeviceId>,
+    },
+}
+
+fn h_shifter_row(bindings: &Bindings<Button>) -> usize {
+    bindings.layout().len()
+}
+
+fn h_shifter_prompt(gear: Button, index: usize, secs: u64) -> String {
+    format!(
+        "Shift into {} ({}/{}, {secs} s). Esc: keep it as it is.",
+        gear.label(),
+        index + 1,
+        Button::H_SHIFTER.len(),
+    )
+}
+
+fn match_live_states(
+    devices: &[DeviceId],
+    live: &[(DeviceId, DeviceState)],
+) -> Option<Vec<DeviceState>> {
+    let (wheel_id, wheel_state) = live.first()?;
+    if (wheel_id.vid, wheel_id.pid) != (devices[0].vid, devices[0].pid) {
+        return None;
+    }
+    let mut states = Vec::with_capacity(devices.len());
+    states.push(wheel_state.clone());
+    for wanted in &devices[1..] {
+        let found = live[1..]
+            .iter()
+            .find(|(id, _)| {
+                (id.vid, id.pid) == (wanted.vid, wanted.pid)
+                    && id.guid.eq_ignore_ascii_case(&wanted.guid)
+            })
+            .or_else(|| {
+                live[1..]
+                    .iter()
+                    .find(|(id, _)| (id.vid, id.pid) == (wanted.vid, wanted.pid))
+            })
+            .map(|(_, st)| st.clone())
+            .unwrap_or_default();
+        states.push(found);
+    }
+    Some(states)
+}
+
+fn save_wheel_profile(
+    profile: &WheelProfile<Button>,
+    said: String,
+    file: &Path,
+) -> Result<String, String> {
+    let write = (|| -> io::Result<()> {
+        let existing = match fs::read_to_string(file) {
+            Ok(text) => text,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(e),
+        };
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fsx::write_atomic(file, profile.to_cfg(&existing, WHEEL_HEADER))
+    })();
+    match write {
+        Ok(()) => Ok(format!("{said}. Saved.")),
+        Err(e) => Err(format!(
+            "{said}, until the launcher closes: {} can't be written ({e})",
+            file.display()
+        )),
+    }
+}
+
 /// The launcher behind the hub.
 pub struct Launcher {
     paths: HubPaths,
@@ -108,8 +191,8 @@ pub struct Launcher {
     pad: PadNav,
     /// The player's pad layout (`controls.cfg`).
     bindings: Bindings<Button>,
-    /// Active interactive wheel / pedal / button-box capture on Controls.
-    wheel_rebind: Option<WheelRebind<Button>>,
+    /// Active interactive wheel / pedal / button-box / H-shifter capture on Controls.
+    wheel_rebind: Option<ActiveWheelRebind>,
     /// The controllers the tests show instead of the input thread's.
     #[cfg(test)]
     snapshot: feeder::Snapshot,
@@ -172,10 +255,17 @@ impl Launcher {
 
     fn wheel_state(&self) -> Option<(WheelProfile<Button>, feeder::WheelLiveDevices)> {
         #[cfg(test)]
-        if let Some(s) = &self.wheel_state {
-            return Some(s.clone());
+        if let Some((mut p, live)) = self.wheel_state.clone() {
+            if let Some((_, st)) = live.first() {
+                apply_default_h_shifter(&mut p, st.buttons.len());
+            }
+            return Some((p, live));
         }
-        self.input.as_ref().and_then(InputService::wheel_state)
+        if let Some(i) = &self.input {
+            crate::input::ensure_default_h_shifter(i);
+            return i.wheel_state();
+        }
+        None
     }
 
     fn active_wheel(&self) -> Option<WheelProfile<Button>> {
@@ -281,7 +371,9 @@ impl HubBackend for Launcher {
                 Settings::default()
             }
         };
-        Form::new(settings, g.native, screen)
+        let mut form = Form::new(settings, g.native, screen);
+        form.feeds_input = matches!(g.route, Route::Wal { .. });
+        form
     }
 
     fn session(
@@ -305,10 +397,13 @@ impl HubBackend for Launcher {
         let (settings, _) = Settings::load(&file, g.native, screen)
             .map_err(|e| format!("{}: {e}", file.display()))?;
         let feed = match (g.route, &self.input) {
-            (Route::Wal { .. }, Some(input)) => Feed::Devices {
-                tx: input.sender(),
-                deadzone: settings.deadzone,
-            },
+            (Route::Wal { .. }, Some(input)) => {
+                crate::input::ensure_default_h_shifter(input);
+                Feed::Devices {
+                    tx: input.sender(),
+                    tuning: crate::input::tuning(&settings),
+                }
+            }
             _ => Feed::None,
         };
         let (paths, config) = (self.paths.clone(), config.clone());
@@ -364,7 +459,9 @@ impl HubBackend for Launcher {
 
     fn rebindable(&self) -> Vec<usize> {
         if self.wheel_rebind_active() {
-            self.bindings.wheel_rebindable()
+            let mut rows = self.bindings.wheel_rebindable();
+            rows.push(h_shifter_row(&self.bindings));
+            rows
         } else {
             self.bindings.rebindable()
         }
@@ -383,12 +480,14 @@ impl HubBackend for Launcher {
             let done = reset_wheel_file(&file);
             if let Some(i) = &self.input {
                 i.reset_wheel_profile();
+                crate::input::ensure_default_h_shifter(i);
             }
             #[cfg(test)]
             if let Some((p, live)) = &mut self.wheel_state
                 && let Some((id, st)) = live.first()
             {
                 *p = WheelProfile::guess(id.clone(), st, Some((Button::GearUp, Button::GearDown)));
+                apply_default_h_shifter(p, st.buttons.len());
             }
             return match done {
                 Ok(said) => Note::ok(said),
@@ -409,8 +508,25 @@ impl HubBackend for Launcher {
 
     fn start_wheel_rebind(&mut self, row: usize) -> Option<String> {
         let (profile, live) = self.wheel_state()?;
+        if row == h_shifter_row(&self.bindings) {
+            let (wheel_id, _) = live.first()?;
+            if (wheel_id.vid, wheel_id.pid) != (profile.wheel.vid, profile.wheel.pid) {
+                return None;
+            }
+            let devices: Vec<DeviceId> = live.iter().take(4).map(|(id, _)| id.clone()).collect();
+            let steps = Button::H_SHIFTER.map(Step::Button).to_vec();
+            self.wheel_rebind = Some(ActiveWheelRebind::HShifter {
+                wizard: Wizard::new(steps, profile.steer_axis),
+                devices,
+            });
+            return Some(h_shifter_prompt(
+                Button::Gear1,
+                0,
+                wizard::BUTTON_TIMEOUT_MS / 1000,
+            ));
+        }
         let (rebind, prompt) = WheelRebind::start(&self.bindings, row, &profile, &live)?;
-        self.wheel_rebind = Some(rebind);
+        self.wheel_rebind = Some(ActiveWheelRebind::Single(rebind));
         Some(prompt)
     }
 
@@ -423,33 +539,91 @@ impl HubBackend for Launcher {
             return WheelCapture::Cancelled;
         };
         let file = self.paths.wheel_file();
-        match rebind.tick(now_ms, &self.bindings, &mut profile, &live, &file) {
-            WheelRebindStep::Waiting(prompt) => WheelCapture::Waiting(prompt),
-            WheelRebindStep::Saved(done) => {
-                self.wheel_rebind = None;
-                if let Some(i) = &self.input {
-                    i.set_wheel_profile(profile.clone());
+        let finish = |profile: WheelProfile<Button>,
+                      done: Result<String, String>,
+                      input: &Option<InputService>,
+                      log: &Log| {
+            if let Some(i) = input {
+                i.set_wheel_profile(profile);
+            }
+            match done {
+                Ok(said) => Note::ok(said),
+                Err(e) => {
+                    log.error(&e);
+                    Note::error(e)
                 }
-                #[cfg(test)]
-                if let Some((stored, _)) = &mut self.wheel_state {
-                    *stored = profile;
-                }
-                let note = match done {
-                    Ok(said) => Note::ok(said),
-                    Err(e) => {
-                        self.log.error(&e);
-                        Note::error(e)
+            }
+        };
+        match rebind {
+            ActiveWheelRebind::Single(single) => {
+                match single.tick(now_ms, &self.bindings, &mut profile, &live, &file) {
+                    WheelRebindStep::Waiting(prompt) => WheelCapture::Waiting(prompt),
+                    WheelRebindStep::Saved(done) => {
+                        self.wheel_rebind = None;
+                        #[cfg(test)]
+                        if let Some((stored, _)) = &mut self.wheel_state {
+                            *stored = profile.clone();
+                        }
+                        WheelCapture::Done(finish(profile, done, &self.input, &self.log))
                     }
+                    WheelRebindStep::TimedOut => {
+                        self.wheel_rebind = None;
+                        WheelCapture::TimedOut
+                    }
+                    WheelRebindStep::Disconnected => {
+                        self.wheel_rebind = None;
+                        WheelCapture::Cancelled
+                    }
+                }
+            }
+            ActiveWheelRebind::HShifter { wizard, devices } => {
+                let Some(states) = match_live_states(devices, &live) else {
+                    self.wheel_rebind = None;
+                    return WheelCapture::Cancelled;
                 };
-                WheelCapture::Done(note)
-            }
-            WheelRebindStep::TimedOut => {
-                self.wheel_rebind = None;
-                WheelCapture::TimedOut
-            }
-            WheelRebindStep::Disconnected => {
-                self.wheel_rebind = None;
-                WheelCapture::Cancelled
+                match wizard.tick(now_ms, &states) {
+                    Status::WarmingUp => {
+                        let gear = match wizard.current() {
+                            Some(Step::Button(b)) => b,
+                            _ => Button::Gear1,
+                        };
+                        WheelCapture::Waiting(h_shifter_prompt(
+                            gear,
+                            0,
+                            wizard::BUTTON_TIMEOUT_MS / 1000,
+                        ))
+                    }
+                    Status::Waiting {
+                        step: Step::Button(gear),
+                        index,
+                        remaining_ms,
+                    } => WheelCapture::Waiting(h_shifter_prompt(
+                        gear,
+                        index,
+                        remaining_ms.div_ceil(1000),
+                    )),
+                    Status::Waiting { .. } | Status::Pressing { .. } => {
+                        WheelCapture::Waiting("Let go. Esc: keep it as it is.".into())
+                    }
+                    Status::Done(captures) => {
+                        if captures.buttons.is_empty() {
+                            self.wheel_rebind = None;
+                            return WheelCapture::TimedOut;
+                        }
+                        profile
+                            .buttons
+                            .retain(|(b, _)| !Button::H_SHIFTER.contains(b));
+                        profile.apply(&captures, devices);
+                        let said = format!("H-shifter: {}", describe_h_shifter(&profile));
+                        let done = save_wheel_profile(&profile, said, &file);
+                        self.wheel_rebind = None;
+                        #[cfg(test)]
+                        if let Some((stored, _)) = &mut self.wheel_state {
+                            *stored = profile.clone();
+                        }
+                        WheelCapture::Done(finish(profile, done, &self.input, &self.log))
+                    }
+                }
             }
         }
     }
@@ -467,14 +641,18 @@ fn controls_view(
     wheel: Option<&WheelProfile<Button>>,
 ) -> ControlsView {
     let (layout, layout_note) = match wheel {
-        Some(profile) => (
-            bindings.wheel_layout(profile),
-            "Click Change beside any axis or button to remap it on your wheel, pedals or button box."
-                .into(),
-        ),
+        Some(profile) => {
+            let mut rows = bindings.wheel_layout(profile);
+            rows.push(("H-shifter".into(), describe_h_shifter(profile)));
+            (
+                rows,
+                "Click Change beside any axis, button or H-shifter to remap it on your wheel, pedals or shifter."
+                    .into(),
+            )
+        }
         None => (
             bindings.layout(),
-            "A wheel steers with its wheel and pedals, and its paddles shift.".into(),
+            "A wheel steers with its wheel and pedals, and its paddles or H-shifter shift.".into(),
         ),
     };
     let c = &snap.controls;

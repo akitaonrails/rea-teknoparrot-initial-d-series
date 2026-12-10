@@ -63,7 +63,7 @@ pub enum Feed {
     /// The input thread (pads and wheels through SDL).
     Devices {
         tx: Sender<feeder::Command>,
-        deadzone: f32,
+        tuning: Tuning,
     },
     /// A timed script (tests).
     Script(Script),
@@ -77,14 +77,9 @@ impl Feed {
     /// One start's feed of a loader that reads `layout`'s stick lines.
     fn start(&self, layout: Option<StickLayout>) -> Box<dyn supervise::Feed> {
         match (self, layout) {
-            (Feed::Devices { tx, deadzone }, Some(l)) => Box::new(Feeding::new(
-                tx.clone(),
-                Box::new(Wal(l)),
-                Tuning {
-                    deadzone: *deadzone,
-                    ..Tuning::default()
-                },
-            )),
+            (Feed::Devices { tx, tuning }, Some(l)) => {
+                Box::new(Feeding::new(tx.clone(), Box::new(Wal(l)), *tuning))
+            }
             (Feed::Script(script), Some(l)) => {
                 Box::new(Scripted::new(Box::new(Wal(l)), script.clone()))
             }

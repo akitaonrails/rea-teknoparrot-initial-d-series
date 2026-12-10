@@ -1,5 +1,5 @@
 == plain
-Settings { look: None, render: None, output: Size { w: 2560, h: 1440 }, upscaler: Linear, sharpness: 5, crt: Off, fullscreen: false, deadzone: 0.12 }
+Settings { look: None, render: None, output: Size { w: 2560, h: 1440 }, upscaler: Linear, sharpness: 5, crt: Off, fullscreen: false, steering_lock: Degrees(270), force_feedback: None, deadzone: 0.12 }
 problem settings line 4: unknown setting "future_key" (ignored, kept in the file)
 problem settings line 6: sharpness needs 0 to 20, not "50"
 problem settings line 10: "no equals sign" is not a setting (key = value): ignored, kept in the file
@@ -16,7 +16,7 @@ fullscreen = off
 no equals sign
 upscaler = linear
 == bom
-Settings { look: None, render: None, output: Size { w: 2560, h: 1440 }, upscaler: Linear, sharpness: 5, crt: Off, fullscreen: false, deadzone: 0.12 }
+Settings { look: None, render: None, output: Size { w: 2560, h: 1440 }, upscaler: Linear, sharpness: 5, crt: Off, fullscreen: false, steering_lock: Degrees(270), force_feedback: None, deadzone: 0.12 }
 problem settings line 4: unknown setting "future_key" (ignored, kept in the file)
 problem settings line 6: sharpness needs 0 to 20, not "50"
 problem settings line 10: "no equals sign" is not a setting (key = value): ignored, kept in the file

@@ -13,6 +13,7 @@ status says so.
 | C4 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | Initial D 8 crashes now and then on Windows, about 13 s in or on Start at the card cleaning screen: its texture class descriptor's global is cleared while a registered descriptor is in use; a `WAL_RINGEDGE_ADOPT_GLOBALS` option gives it back | `docs/RUNTIME_NOTES.md`, "a singleton read too early"; `patches/wal/0008` | draft, for the owner; **needs verification** (the second version on Windows; the first, a wait, was seen not to work) |
 | C5 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | the RingEdge card daemon saves the RFID chip after every write sub-command, so a game ended during Initial D's card write leaves a half-written card (counter 0 decremented, counter 1 not) that the game rejects; the chip is now saved only when its write is complete, and `WAL_WINDOW_CLOSE` waits for it | `docs/RUNTIME_NOTES.md`, "Initial D 8's card cut by Alt+F4"; `patches/wal/0009` | draft, for the owner; **needs verification** (a CI build on Windows, Alt+F4 on the distance screen, the card served at the next start). Depends on 0007 (`WAL_WINDOW_CLOSE`, C3) for the close hold |
 | C6 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | nvasm declares two address registers (`ADDRESS A0; ADDRESS A1;`) in Initial D 6 / 7 / 8's two-bone outline programs (`vedge*W2`), which Mesa refuses ("too many address registers declared"): one register, loaded again from each `ARL`'s saved source before a read | `docs/RUNTIME_NOTES.md`, "Initial D 6 / 7 / 8 shaders on Mesa"; `patches/wal/0014` (`single_address`) | draft, for the owner; **needs verification** in the game on Intel or AMD graphics (checked only by loading the translations in Mesa 26.3 llvmpipe). Not in upstream as of 2026-12-06 (`master` at `516fa0d`) |
+| C7 | [aderumier/windowsarcadeloader](https://github.com/aderumier/windowsarcadeloader): an issue with the patch (or a PR) | `payload-alls` `ffb.rs` decodes `0x84` constant-force direction backwards against Sega `838-15069` (`payload-ringedge/src/driveboard.rs`), so Zero and THE ARCADE push the wheel into corners instead of resisting them and pull full left on `84 00 00` | issue `#40` (Logitech G920 on Zero / Season 5); `patches/wal/0015` | draft, for the owner; unit-tested under Wine (`ffb::tests::constant_force_matches_838_15069_polarity_and_zero_rest`) |
 
 ## C1: windowsarcadeloader, `readonly_sections` and Windows' loader
 
@@ -204,4 +205,33 @@ Title: nvasm: Initial D's two-bone outline programs declare two address register
 > (attach the `single_address` part of `patches/wal/0014-ringedge-nvasm-for-mesa.patch`;
 > the patch is made against `4f42c6d`, where it also brings `516fa0d`'s
 > nvasm to the RingEdge payload)
+
+## C7: windowsarcadeloader, ALLS constant-force polarity on Sega 838-15069
+
+Title: ALLS payload: `0x84` constant-force direction inverted and `84 00 00` pulls full left (Initial D Zero and THE ARCADE)
+
+> On a Logitech G920, Initial D Arcade Stage Zero Ver. 2 and Initial D THE
+> ARCADE Season 5 pull the wheel into the turn (self-steering toward full
+> lock) instead of resisting it.
+>
+> Both games talk to Sega's `838-15069` motor drive board over RS422. In
+> `crates/payload-ringedge/src/driveboard.rs`, command `0x84` (`[0x84, dir,
+> strength]`, strength `0..=0x7f`) is decoded as:
+>
+> - `dir == 0x00`: right torque (`+mag` -> negative `ConstantForce` in HID /
+>   SDL, resisting a left turn);
+> - `dir != 0x00` (`0x01`): left torque (`-mag` -> positive `ConstantForce`,
+>   resisting a right turn);
+> - `strength == 0`: zero force.
+>
+> `crates/payload-alls/src/ffb.rs` instead matched `0x01` as positive `s`
+> (`send(ConstantForce(-s))`, negative HID force) and treated `0x02` (`_`) as
+> `(0x7f - s)` (`84 00 00` -> full `+32767` pull instead of `0`). That made
+> constant force push with the steering input rather than opposing it.
+>
+> The patch below aligns `crates/payload-alls/src/ffb.rs` with
+> `driveboard.rs` (`0x00 => s`, `_ => -s`, `0 => 0`) and adds a unit test
+> covering zero rest and left/right polarity.
+>
+> (attach `patches/wal/0015-alls-ffb-constant-force-direction.patch`)
 

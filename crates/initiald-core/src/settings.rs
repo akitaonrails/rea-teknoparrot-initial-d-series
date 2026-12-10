@@ -16,6 +16,7 @@ use rea_launcher::cfg::{self, KeyStyle, Kind, OptionSpec, Rejected, Resolution, 
 use rea_launcher::gamescope::{
     self, CRTS, Crt, SIZE_MAX, SIZE_MIN, Size, UPSCALERS, Upscaler, fit,
 };
+use rea_launcher::wheel::SteeringLock;
 use rea_launcher::{display, fsx};
 
 /// Flags are the keys: `--render` is `render`.
@@ -95,6 +96,15 @@ impl Look {
 
 const NATIVE: &cfg::Aliases = &[("native", Resolution::Original)];
 
+pub const LOCKS: &[(&str, &str)] = &[
+    ("180", "180°"),
+    ("270", "270° (arcade cabinet)"),
+    ("360", "360°"),
+    ("540", "540°"),
+    ("900", "900°"),
+    ("full", "The wheel's full rotation"),
+];
+
 /// Every per-game option: settings key, flag and window row.
 pub const OPTIONS: &[OptionSpec] = &[
     OptionSpec::new(
@@ -159,6 +169,20 @@ pub const OPTIONS: &[OptionSpec] = &[
     )
     .helper_owned(),
     OptionSpec::new(
+        "steering_lock",
+        Kind::Choice(LOCKS),
+        "Steering lock",
+        "How far your wheel turns from full left to full right in the game; the \
+         cabinets turned 270°.",
+    ),
+    OptionSpec::new(
+        "force_feedback",
+        Kind::Range { min: 0, max: 200 },
+        "Force feedback",
+        "The strength of the wheel's force feedback, in percent of the game's; 0 turns it off. \
+         Unset: the game's own, or half of it on a direct-drive wheel.",
+    ),
+    OptionSpec::new(
         "deadzone",
         Kind::Decimal {
             min: 0,
@@ -190,6 +214,11 @@ pub struct Settings {
     pub sharpness: u8,
     pub crt: Crt,
     pub fullscreen: bool,
+    pub steering_lock: SteeringLock,
+    /// Force feedback strength, percent of the game's (0–200); `None`
+    /// (unset): the game's own, or [`rea_launcher::ffb::DIRECT_DRIVE_STRENGTH`]
+    /// on a direct-drive base ([`Settings::ffb_percent`]).
+    pub force_feedback: Option<u8>,
     /// Pad stick dead zone around the centre, 0.0–0.3.
     pub deadzone: f32,
 }
@@ -204,6 +233,8 @@ impl Default for Settings {
             sharpness: 5,
             crt: Crt::Off,
             fullscreen: true,
+            steering_lock: SteeringLock::DEFAULT,
+            force_feedback: None,
             deadzone: 0.05,
         }
     }
@@ -224,6 +255,13 @@ impl Settings {
             ("sharpness", Value::Number(n)) => self.sharpness = n as u8,
             ("crt", Value::Choice(v)) => self.crt = Crt::parse(v).ok_or(Rejected::Unknown)?,
             ("fullscreen", Value::Toggle(b)) => self.fullscreen = b,
+            ("steering_lock", Value::Choice(v)) => {
+                self.steering_lock = match v {
+                    "full" => SteeringLock::Full,
+                    d => SteeringLock::Degrees(d.parse().map_err(|_| Rejected::Unknown)?),
+                };
+            }
+            ("force_feedback", Value::Number(n)) => self.force_feedback = Some(n as u8),
             ("deadzone", Value::Decimal(d)) => self.deadzone = d.as_f32(),
             _ => return Err(Rejected::Unknown),
         }
@@ -254,6 +292,13 @@ impl Settings {
             "sharpness" => self.sharpness.to_string(),
             "crt" => self.crt.key().into(),
             "fullscreen" => self.fullscreen.to_string(),
+            "steering_lock" => match self.steering_lock {
+                SteeringLock::Full => "full".into(),
+                SteeringLock::Degrees(d) => d.to_string(),
+            },
+            "force_feedback" => self
+                .force_feedback
+                .map_or_else(String::new, |n| n.to_string()),
             "deadzone" => format!("{:.2}", self.deadzone),
             _ => unreachable!("unknown settings key {key}"),
         }
@@ -317,6 +362,19 @@ impl Settings {
     pub fn write(&self, file: &Path, keys: &[&str]) -> io::Result<()> {
         let existing = cfg::read_file(file)?.unwrap_or_default();
         fsx::write_atomic(file, self.save(&existing, keys))
+    }
+
+    /// Force feedback strength in percent of the game's, for a wheel that
+    /// is (`direct_drive`) a direct-drive base or not
+    /// ([`rea_launcher::ffb::game_strength`]).
+    pub fn ffb_percent(&self, direct_drive: bool) -> u8 {
+        rea_launcher::ffb::game_strength(self.force_feedback, direct_drive)
+    }
+
+    /// Force feedback strength as a factor (1.0 = the game's) on a wheel
+    /// that isn't direct drive; the player's own value when set.
+    pub fn force_feedback_gain(&self) -> f32 {
+        f32::from(self.ffb_percent(false)) / 100.0
     }
 
     /// The picture gamescope shows of a game drawn at `game`.
@@ -395,15 +453,29 @@ mod tests {
         let mut s = Settings::default();
         for (key, value) in [
             ("fullscreen", "off"),
+            ("steering_lock", "540"),
+            ("force_feedback", "80"),
             ("deadzone", "0.1"),
             ("render", "NATIVE"),
         ] {
             s.set(key, value).unwrap();
         }
         assert_eq!(s.value("fullscreen"), "false");
+        assert_eq!(s.value("steering_lock"), "540");
+        assert_eq!(s.value("force_feedback"), "80");
+        assert_eq!(s.ffb_percent(false), 80);
+        assert_eq!(s.ffb_percent(true), 80);
+        assert!((s.force_feedback_gain() - 0.8).abs() < 1e-6);
+        assert_eq!(Settings::default().ffb_percent(false), 100);
+        assert_eq!(
+            Settings::default().ffb_percent(true),
+            rea_launcher::ffb::DIRECT_DRIVE_STRENGTH
+        );
         assert_eq!(s.value("deadzone"), "0.10");
         assert_eq!(s.value("render"), "native");
         assert!(s.set("deadzone", "5").is_err());
+        assert!(s.set("steering_lock", "720").is_err());
+        assert!(s.set("force_feedback", "250").is_err());
     }
 
     #[test]
@@ -413,11 +485,16 @@ mod tests {
         let text = s.save("", &every_key());
         assert!(text.starts_with("# Settings for one game"), "{text}");
         for spec in OPTIONS {
-            assert!(
-                text.contains(&format!("\n{} = {}\n", spec.key, s.value(spec.key))),
-                "{}",
-                spec.key
-            );
+            let v = s.value(spec.key);
+            if v.is_empty() {
+                assert!(!text.contains(&format!("\n{} =", spec.key)), "{}", spec.key);
+            } else {
+                assert!(
+                    text.contains(&format!("\n{} = {v}\n", spec.key)),
+                    "{}",
+                    spec.key
+                );
+            }
         }
         assert_eq!(Settings::parse(&text), (s, vec![]));
     }
