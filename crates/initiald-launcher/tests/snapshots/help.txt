@@ -27,3 +27,15 @@ Test options for --play:
   --seconds <n>            stop the game after n seconds
 
   initiald-launcher --help                   this text
+
+THE ARCADE profile (Aime card) editor, Season 3 (ta3) and Season 5 (ta5):
+  initiald-launcher --profile <ta3|ta5> show [--card <n>]
+      what the card owns, per item list
+  initiald-launcher --profile <ta3|ta5> unlock <groups> [--card <n>]
+      own every item the game's tables name in <groups>: all, or some of
+      avatar, title, stamp, keyholder, papercup, meter, aura, menu
+  initiald-launcher --profile <ta3|ta5> give <list>=<id>[,<id>...] [--card <n>]
+      own these item numbers of one list (e.g. keyholder_list=520,521)
+  Close the launcher and the game first. The card is backed up to
+  saves/<game>/profile-backups/ before it changes; --card picks one when
+  the saves folder has several (its number, the file's name).

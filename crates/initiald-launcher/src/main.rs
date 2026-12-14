@@ -9,6 +9,7 @@
 mod form;
 mod input;
 mod paths;
+mod profile;
 mod session;
 mod ui;
 
@@ -88,6 +89,9 @@ fn main() -> ExitCode {
         rea_launcher_win32::console::attach_parent();
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "--profile") {
+        return profile_command(&args[1..]);
+    }
     let slugs: Vec<&'static str> = GAMES.iter().map(|g| g.slug).collect();
     let spec = cli_spec(&slugs);
     let parsed = cli::parse(&spec, args.iter().cloned());
@@ -114,7 +118,7 @@ fn main() -> ExitCode {
     };
     match inv.mode {
         Mode::Help => {
-            print!("{}", cli::usage(&spec));
+            print!("{}\n{}", cli::usage(&spec), profile::USAGE);
             return ExitCode::from(cli::OK);
         }
         // only reads: works while the window is open
@@ -139,6 +143,34 @@ fn main() -> ExitCode {
         }
     };
     finish(run_mode(&paths, &inv), &out)
+}
+
+/// `--profile ...`: THE ARCADE's card editor, a command run from a
+/// terminal (its refusals on stderr, never a window). It changes a card
+/// only while no launcher, and so no game, runs.
+fn profile_command(args: &[String]) -> ExitCode {
+    let req = match profile::parse(args) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("{e}\n\n{}", profile::USAGE);
+            return ExitCode::from(cli::BAD_COMMAND_LINE);
+        }
+    };
+    let paths = HubPaths::discover(&DIRS);
+    let _instance = match single_instance(true) {
+        Ok(guard) => guard,
+        Err((text, code)) => {
+            eprintln!("{}", text.unwrap_or_else(|| ALREADY_OPEN.to_string()));
+            return ExitCode::from(code);
+        }
+    };
+    match profile::run(&paths, &req) {
+        Ok(code) => ExitCode::from(code),
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(cli::REFUSED)
+        }
+    }
 }
 
 /// The exit code of `result`, its refusal reported.

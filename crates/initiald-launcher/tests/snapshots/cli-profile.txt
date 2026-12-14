@@ -1,0 +1,167 @@
+$ initiald-launcher --profile ta5 show
+exit 0
+-- stdout
+Initial D THE ARCADE Season 5, card <tmp>/data/saves/ta5/idac/1000000001.json
+list                              owned  of the game's
+mytitle_list                          1       1 / 3584
+avatar_face_list                      -       0 / 162
+avatar_eye_list                       -       0 / 540
+avatar_mouth_list                     -       0 / 38
+avatar_hair_list                      1       1 / 1041
+avatar_glasses_list                   -       0 / 50
+avatar_face_accessory_list            -       0 / 72
+avatar_body_list                      -       0 / 525
+avatar_body_accessory_list            -       0 / 0
+avatar_behind_list                    -       0 / 1
+avatar_bg_list                        -       0 / 211
+avatar_effect_list                    -       0 / 1
+avatar_special_list                   -       0 / 4
+stamp_list                            -       0 / 812
+keyholder_list                        -       0 / 309
+papercup_list                         -       0 / 31
+tachometer_list                       -       0 / 110
+aura_list                             -       0 / 28
+aura_color_list                       -       0 / 10
+aura_line_list                        -       0 / 10
+bgm_list                              -       0 / 0
+dx_color_list                         -       0 / 0
+start_menu_bg_list                    -       0 / 21
+under_neon_list                       -       0 / 0
+(- : not on the card yet; the game adds a list when it first gives an item)
+-- stderr
+
+$ initiald-launcher --profile ta5 unlock avatar,aura
+exit 0
+-- stdout
+Initial D THE ARCADE Season 5, card <tmp>/data/saves/ta5/idac/1000000001.json
+avatar_face_list                 +162
+avatar_eye_list                  +540
+avatar_mouth_list                +38
+avatar_hair_list                 +1040
+avatar_glasses_list              +50
+avatar_face_accessory_list       +72
+avatar_body_list                 +525
+avatar_body_accessory_list       +0
+avatar_behind_list               +1
+avatar_bg_list                   +211
+avatar_effect_list               +1
+avatar_special_list              +4
+aura_list                        +28
+aura_color_list                  +10
+aura_line_list                   +10
+Saved. The card before: <tmp>/data/saves/ta5/profile-backups/1000000001-<time>.json
+The game sees it at its next start.
+-- stderr
+
+$ initiald-launcher --profile ta5 unlock avatar,aura
+exit 0
+-- stdout
+Initial D THE ARCADE Season 5, card <tmp>/data/saves/ta5/idac/1000000001.json
+avatar_face_list                 +0
+avatar_eye_list                  +0
+avatar_mouth_list                +0
+avatar_hair_list                 +0
+avatar_glasses_list              +0
+avatar_face_accessory_list       +0
+avatar_body_list                 +0
+avatar_body_accessory_list       +0
+avatar_behind_list               +0
+avatar_bg_list                   +0
+avatar_effect_list               +0
+avatar_special_list              +0
+aura_list                        +0
+aura_color_list                  +0
+aura_line_list                   +0
+Nothing to change: the card already owns all of it.
+-- stderr
+
+$ initiald-launcher --profile ta5 give keyholder_list=520,17
+exit 0
+-- stdout
+Initial D THE ARCADE Season 5, card <tmp>/data/saves/ta5/idac/1000000001.json
+keyholder_list                   +2
+  not in the game's tables (309 named): 17 (the game may show it unfinished, or not at all)
+Saved. The card before: <tmp>/data/saves/ta5/profile-backups/1000000001-<time>.json
+The game sees it at its next start.
+-- stderr
+
+$ initiald-launcher --profile ta5 show --card 1000000001
+exit 0
+-- stdout
+Initial D THE ARCADE Season 5, card <tmp>/data/saves/ta5/idac/1000000001.json
+list                              owned  of the game's
+mytitle_list                          1       1 / 3584
+avatar_face_list                    162     162 / 162
+avatar_eye_list                     540     540 / 540
+avatar_mouth_list                    38      38 / 38
+avatar_hair_list                   1041    1041 / 1041
+avatar_glasses_list                  50      50 / 50
+avatar_face_accessory_list           72      72 / 72
+avatar_body_list                    525     525 / 525
+avatar_body_accessory_list            -       0 / 0
+avatar_behind_list                    1       1 / 1
+avatar_bg_list                      211     211 / 211
+avatar_effect_list                    1       1 / 1
+avatar_special_list                   4       4 / 4
+stamp_list                            -       0 / 812
+keyholder_list                        2       1 / 309
+papercup_list                         -       0 / 31
+tachometer_list                       -       0 / 110
+aura_list                            28      28 / 28
+aura_color_list                      10      10 / 10
+aura_line_list                       10      10 / 10
+bgm_list                              -       0 / 0
+dx_color_list                         -       0 / 0
+start_menu_bg_list                    -       0 / 21
+under_neon_list                       -       0 / 0
+(- : not on the card yet; the game adds a list when it first gives an item)
+-- stderr
+
+$ initiald-launcher --profile
+exit 2
+-- stdout
+-- stderr
+--profile needs a game (ta3 or ta5)
+
+<profile usage>
+
+
+$ initiald-launcher --profile id8 show
+exit 2
+-- stdout
+-- stderr
+--profile id8: only THE ARCADE Season 3 (ta3) and 5 (ta5) have this profile
+
+<profile usage>
+
+
+$ initiald-launcher --profile ta5 unlock colors
+exit 2
+-- stdout
+-- stderr
+unknown group "colors" (avatar, title, stamp, keyholder, papercup, meter, aura, menu, all)
+
+<profile usage>
+
+
+$ initiald-launcher --profile ta5 give keyholder_list=1500
+exit 2
+-- stdout
+-- stderr
+keyholder_list has room for items 0 to 1499 in this season, not 1500
+
+<profile usage>
+
+
+$ initiald-launcher --profile ta3 show
+exit 1
+-- stdout
+-- stderr
+No card in <tmp>/data/saves/ta3/idac: register one in the game first (it saves when you finish a credit).
+
+$ initiald-launcher --profile ta5 show --card 42
+exit 1
+-- stdout
+-- stderr
+No card 42 in <tmp>/data/saves/ta5/idac (cards: 1000000001).
+

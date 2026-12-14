@@ -254,3 +254,138 @@ fn play_without_the_components() {
     let host = if cfg!(windows) { "windows" } else { "linux" };
     rea_launcher::snapshot!(&format!("cli-play.{host}.txt"), out);
 }
+
+/// A synthetic THE ARCADE Season 5 card the way the local server keeps one
+/// after a few plays (avatar and title lists only), never a real card.
+fn synthetic_card() -> String {
+    use initiald_core::profile::Bits;
+    let mut hair = Bits::new(1216);
+    hair.set(1);
+    let mut title = Bits::new(4864);
+    title.set(331);
+    format!(
+        "{{\"profile\":{{\"username\":\"TAKUMI\",\"cash\":150}},\"cars\":[],\
+         \"stock\":{{\"avatar_hair_list\":\"{h}\",\"avatar_hair_new_list\":\"{h}\",\
+         \"mytitle_list\":\"{t}\",\"mytitle_new_list\":\"{t}\"}},\"tickets\":[]}}",
+        h = hair.encode(),
+        t = title.encode()
+    )
+}
+
+/// `--profile`: show, unlock (backed up, once: again changes nothing),
+/// give, the refusals, and no change while a launcher runs.
+#[test]
+fn the_arcade_profile_editor() {
+    let f = Fixture::new();
+    let card = "data/saves/ta5/idac/1000000001.json";
+    f.write(card, synthetic_card().as_bytes());
+    let original = fs::read_to_string(f.path(card)).unwrap();
+    let backups = || -> Vec<String> {
+        fs::read_dir(f.path("data/saves/ta5/profile-backups"))
+            .map(|d| {
+                let mut v: Vec<String> = d
+                    .flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect();
+                v.sort();
+                v
+            })
+            .unwrap_or_default()
+    };
+    let mut out = String::new();
+    f.run(&mut out, &["--profile", "ta5", "show"]);
+    assert!(backups().is_empty(), "show writes nothing");
+    assert_eq!(fs::read_to_string(f.path(card)).unwrap(), original);
+
+    f.run(&mut out, &["--profile", "ta5", "unlock", "avatar,aura"]);
+    let first = backups();
+    assert_eq!(first.len(), 1);
+    assert!(first[0].starts_with("1000000001-") && first[0].ends_with(".json"));
+    let backup = format!("data/saves/ta5/profile-backups/{}", first[0]);
+    assert_eq!(fs::read_to_string(f.path(&backup)).unwrap(), original);
+    let after: String = fs::read_to_string(f.path(card)).unwrap();
+    assert_ne!(after, original);
+    assert!(after.starts_with("{\"profile\":{\"username\":\"TAKUMI\""));
+    assert!(after.contains("\"aura_list\":") && after.contains("\"aura_line_new_list\":"));
+    assert!(!f.path(&format!("{card}.tmp")).exists());
+
+    // again: nothing to change, nothing written, no second backup
+    f.run(&mut out, &["--profile", "ta5", "unlock", "avatar,aura"]);
+    assert_eq!(backups().len(), 1);
+    assert_eq!(fs::read_to_string(f.path(card)).unwrap(), after);
+
+    f.run(
+        &mut out,
+        &["--profile", "ta5", "give", "keyholder_list=520,17"],
+    );
+    f.run(
+        &mut out,
+        &["--profile", "ta5", "show", "--card", "1000000001"],
+    );
+    assert!(
+        fs::read_to_string(f.path(card))
+            .unwrap()
+            .contains("\"keyholder_list\":")
+    );
+
+    // a launcher (or its game) running: refused, the card unchanged (the
+    // Linux lock file of this fixture; Windows: a named mutex)
+    #[cfg(unix)]
+    {
+        let held = fs::read_to_string(f.path(card)).unwrap();
+        let _lock = rea_launcher::instance::single_at(
+            &f.path("bin/rea-launcher-rea-initiald-launcher.lock"),
+        )
+        .unwrap();
+        let mut busy = String::new();
+        f.run(&mut busy, &["--profile", "ta5", "unlock", "all"]);
+        assert!(
+            busy.contains("\nexit 5\n") && busy.contains("already open"),
+            "{busy}"
+        );
+        assert_eq!(fs::read_to_string(f.path(card)).unwrap(), held);
+    }
+
+    for args in [
+        vec!["--profile"],
+        vec!["--profile", "id8", "show"],
+        vec!["--profile", "ta5", "unlock", "colors"],
+        vec!["--profile", "ta5", "give", "keyholder_list=1500"],
+        vec!["--profile", "ta3", "show"],
+        vec!["--profile", "ta5", "show", "--card", "42"],
+    ] {
+        f.run(&mut out, &args);
+    }
+    let out = without_profile_usage(&without_backup_times(&out));
+    rea_launcher::snapshot!("cli-profile.txt", out);
+}
+
+/// `text` with the backups' times (`1000000001-<secs>[-n].json`) as `<time>`.
+fn without_backup_times(text: &str) -> String {
+    const AT: &str = "profile-backups/1000000001-";
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find(AT) {
+        out.push_str(&rest[..i + AT.len()]);
+        out.push_str("<time>");
+        rest = &rest[i + AT.len()..];
+        rest = &rest[rest.find(".json").unwrap_or(0)..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `text` with the profile usage after an error shortened (help.txt has it).
+fn without_profile_usage(text: &str) -> String {
+    const START: &str = "THE ARCADE profile (Aime card) editor";
+    const END: &str = "the saves folder has several (its number, the file's name).\n";
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find(START) {
+        out.push_str(&rest[..i]);
+        out.push_str("<profile usage>\n");
+        rest = rest[i..].split_once(END).map_or("", |(_, r)| r);
+    }
+    out.push_str(rest);
+    out
+}
