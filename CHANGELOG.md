@@ -23,6 +23,7 @@ All notable changes to this launcher. The format follows
 
 ### Changed
 
+- Updated `rea-launcher-sdk` to `v0.15.0`.
 - Pruned `components/wal/payloads/` and `components/wal/systemprofiles/` to ship
   only the five Initial D loader and payload binaries (`wal-loader.exe`,
   `wal-loader64.exe`, `wal_ringedge.dll`, `wal_alls.dll`, `wal_alls32.dll`) and
@@ -38,6 +39,10 @@ All notable changes to this launcher. The format follows
 
 ### Fixed
 
+- A pad that drives now rumbles with the game's vibration, at the force
+  feedback strength; before, the vibration went to the wheel's haptic path,
+  which a pad doesn't have, and was lost. Wheels keep their force feedback
+  ([rea-launcher-sdk#7](https://github.com/akitaonrails/rea-launcher-sdk/issues/7)).
 - Arcade Stage Zero Ver. 2 and THE ARCADE Season 3 and 5: fixed inverted
   constant-force direction and full-left `84 00 00` resting pull in
   `wal_alls.dll` (`patches/wal/0015-alls-ffb-constant-force-direction.patch`)

@@ -8,5 +8,5 @@
 # Wildcard patterns select the right architecture archive: GE-Proton uploads
 # aarch64 and .sha512sum files first, so `GE-Proton*-x86_64.tar.gz` matches
 # only the x86_64 runner tarball.
-runner GloriousEggroll/proton-ge-custom GE-Proton*-x86_64.tar.gz
+runner GloriousEggroll/proton-ge-custom GE-Proton*-x86_64.tar.gz skip=*bugged*
 flycast-win flyinghead/flycast flycast-win64-*.zip
