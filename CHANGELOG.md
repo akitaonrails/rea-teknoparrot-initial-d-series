@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-14
+
 ### Added
 
 - THE ARCADE Season 3 and 5: `--profile <ta3|ta5> show | unlock <groups> |
