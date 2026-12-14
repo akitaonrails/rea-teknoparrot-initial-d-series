@@ -134,3 +134,63 @@ Questions that were put to the owner (2026-11-13):
 | Initial D 8's card was saved half-written when the game was ended (Alt+F4) during its end-of-session write: the card daemon wrote the chip's file after every write sub-command, counter 0 already decremented and counter 1 not, and the next start offered a new card (`docs/RUNTIME_NOTES.md`, "Initial D 8's card cut by Alt+F4") | windowsarcadeloader `crates/payload-ringedge/src/rfid.rs`, `card.rs`; `crates/payload-common/src/window.rs`, `close_request.rs` | **Our own** patch, `patches/wal/0009`; upstream draft C5 in `docs/CONTRIBUTIONS.md` |
 | Initial D 6 / 7 / 8 drew stages without some textures on Intel and AMD graphics (Mesa), #33: the pinned windowsarcadeloader translated 332 of the 385 NVIDIA programs of `data/V5SHADER` (none of the 24 stage background ones) and 4 of 20 in `shader/Cg/vs`; upstream's newer translator declares two address registers in 6 two-bone outline programs, which Mesa refuses (`MAX_VERTEX_PROGRAM_ADDRESS_REGS` is 1), and drops the comments `cg.rs`'s same-size fixed copies need (`docs/RUNTIME_NOTES.md`, "Initial D 6 / 7 / 8 shaders on Mesa") | windowsarcadeloader `crates/payload-ringedge/src/nvasm.rs` | Upstream's translator (`516fa0d`) plus **our own** fixes, `patches/wal/0014`; upstream draft C6 in `docs/CONTRIBUTIONS.md` |
 | Initial D THE ARCADE Season 5 lost steering responsiveness roughly halfway through a race: `IndRun.dll`'s upstream `WAL_PATCHES` covered only the boot check, leaving three non-ALLS host checks (`0x0e8a1`, `0x1c54c` multiplying `car+0x54ec`/`+0x54f4` by `0.67f`, and `0x2876f` penalty accumulation) active (#23, PR #30 by `@anreren`) | `systemprofiles/alls/initial-d-the-arcade-s5.yaml` (`IndRun.dll` `WAL_PATCHES`) | Community PR #30 (`patches/wal/0013`) |
+
+## 7. THE ARCADE profile editor (#43, 2026-12-14)
+
+The owner approved an editor for the Aime card of Season 3 and 5: the
+launcher's local game server can't give what online battles and the
+limited / collaboration events give. Facts, all read-only from the
+owner's dumps and the pinned windowsarcadeloader (`4f42c6d`):
+
+- **Where the card is.** `payload-alls` `idac/store.rs`: one JSON object per
+  Aime id, `Y:\idac\<id>.json` (the runtime's `AppData/idac/`, mirrored to
+  `saves/<slug>/idac/`), written whole through `<id>.json.tmp` and a
+  rename. `stock` holds what the game last sent in `stock_obj` (merged
+  key by key, empty strings skipped) and goes back unchanged in
+  `stock_data` (`GetData`), so the game owns whatever is set there.
+- **The format.** Each list (`<kind>_list`, and `<kind>_new_list` for the
+  NEW marks) is an Unreal `TBitArray` in base64: `u32` bit count, then
+  `ceil(count / 32)` little-endian `u32` words; bit *n* = item *n*. The
+  serializer is S5 `0x1406883b0` (count from the array, words from
+  `ceil(n/32)`). A real S5 card (5 plays, 2026-11-19) owns hair 1 and 19,
+  body 1 and 2 (the two default male avatars of `DT_AvatarDefault`),
+  titles 331 and 336 (their conditions `MizoNum_0` and
+  `WallHitStrongNum_0`: earned in its races); glasses / accessories / behind / effect / special own bit 0, the
+  "none" row.
+- **The lists** (S5 serializer `0x14063feb0`, the same in S3): `mytitle`,
+  12 `avatar_*`, `stamp`, `keyholder`, `papercup`, `tachometer`, `aura`,
+  `aura_color`, `aura_line`, `bgm`, `dx_color`, `start_menu_bg`, and
+  `under_neon` (no new list).
+- **Their sizes** come from the game's inventory constructors (bits):
+  avatar face 832, eye 1024, mouth 160, hair 1216, glasses / face and
+  body accessory / behind / effect / special 160, body 832 (S3 544), bg
+  448 (S3 256); title 4864; stamp 1504 (S3 1120); keyholder 1500; paper
+  cup 64; meter 256; aura shape, colour and white line 64 each; bgm 256
+  (S3 64); dx_color 512; start menu 64; under-neon 256. The map from the
+  constructor's members to the JSON names is the inventory-to-`stock_obj`
+  copy (S5 `0x140681060`). A list the card lacks is created at that size.
+- **Which ids exist** (`scripts/idac-items.py`, output
+  `crates/initiald-core/src/profile/items.rs`): the main pak
+  (`GameProject-WindowsNoEditor.pak`, index not encrypted) has the data
+  tables. Avatar ids are the row index of `DT_AvatarSystemItem_<part>`
+  (the default avatars' `PartsList` and the real card agree: row 19 of
+  hair is `M0100_02`, Male_02's hair); titles `DT_TitleData.TitleID`;
+  stamps `DT_ChatStamp`; keyholders `DT_MirrorAccessory`; cups
+  `DT_RaceCup`; meters `DT_RaceParam_Meter`; aura shapes and colours the
+  customize screen's panel order (`DT_MenuParam_AuraCustomize`) as enum
+  indexes; aura lines `DT_AuraWhiteLineTable`; start menu `DT_StartMenuBG`.
+- **The "dummy" parts the reporter saw** are, in the tables: row 0 of each
+  avatar table (`Ava_U_Dummy_0000` / `DUMMY_ITEM`, rarity NONE), the
+  unnamed title 0, the stamps named `Dummy` (S5 797, 802, 809, 812, 816,
+  817), the keyholder slots named `予備枠` / `トヨタ予備N` (reserved), and
+  every bit past the tables (the lists are larger than the tables:
+  body accessory has one row, its "none", in a 160-bit list). The editor's
+  `unlock` sets only table ids without those.
+- **Not covered.** The patch pak (`..._0_P.pak`) has an encrypted index;
+  it is not decrypted, so items only it adds are not known (`give` can
+  still set a number). bgm, dx_color and under_neon have no table read
+  here (`give` only). Car paints are per car (`cars[].color_stock_list`,
+  colours per car in `Car/Tables/<car>_car_color_info`, categories N / EX /
+  DX) and not done.
+- **Not yet seen in a game run**: the unlocked items in the game's
+  customize screens (see docs/RUNTIME_NOTES.md).

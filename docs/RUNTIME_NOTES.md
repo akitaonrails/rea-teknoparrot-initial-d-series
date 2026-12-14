@@ -647,3 +647,29 @@ card, which keeps the original programs), so whether the game's fallback
 compile was what lost the stage textures is inferred, not seen. The report's
 other symptom, the game slow unless the mouse moves or a key is pressed, is
 not explained by this (see the reply on #33).
+
+## The fake DirectInput on RingEdge (#32, 2026-12-14)
+
+`WAL_DINPUT_DISABLE=1` (the launcher's `layer-<game>.yaml`) on top of the
+pinned windowsarcadeloader 4f42c6d, the owner's ID6 / ID7 / ID8 dumps,
+Linux, `--play <game> --headless --seconds N` from the release/v0.9.0
+build against a copy of the data folder, with a private PipeWire and
+the null sink `probe-null` (no display variables, no desktop audio).
+
+The payload (`payload-common` `dinput.rs`) hooks `DirectInputCreate*`,
+`DirectInput8Create` (in the import table and through `GetProcAddress`)
+and DirectInput's `CoCreateInstance` in the game's modules and hands back
+an object with no devices. The JVS I/O board is another path
+(`jvs_board`, `mxjvs` on COM4, force feedback on COM1), and the profile
+layer is merged key by key, so the system profile's own `env` stays.
+
+| Game | Seen in `wal-ringedge.log` |
+|---|---|
+| ID8, 150 s, `--input-script` (View 70 s, Start 90 s and 110 s) | `iat: hooked dinput8.dll!DirectInput8Create`, `dinput: disabled`, `dinput: game got the fake DirectInput`; the JVS board answered its reset, id and switch polls; `input: P1 buttons 0x1000` at both Starts and the card reader stepped on right after (no `card.bin`: the new-card dispenser), so the game takes its buttons through JVS |
+| ID7, 90 s | the import hooked, the fake DirectInput given; `mxjvs` and COM1 opened, 40 JVS exchanges |
+| ID6, 90 s | `iat: hooked dinput8.dll!DirectInput8Create`, `dinput: disabled`, `game got the fake DirectInput`; 40 JVS exchanges on COM4 |
+
+All three were stopped by `--seconds` with 0 leftover processes. ID7 and
+ID8 ended with gamescope 3.17's known `SIGSEGV` on its way out (see
+"Quitting and leftovers"). Not checked: Steam Input's keyboard and mouse
+layout (the reason for #32), a real wheel, and Windows.

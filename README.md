@@ -300,6 +300,43 @@ Back up `saves/` to keep every card, Aime profile and cabinet backup file across
 
 The launcher mirrors `saves/<game>/` before each start and after each exit (a backup you restore into `saves/<game>/` always wins, even with an older timestamp; existing runtime saves migrate into `saves/<game>/` on the next launch).
 
+### THE ARCADE: unlocking online and event items
+
+THE ARCADE Season 3 and 5 save your Aime card on a local game server, so
+items that only online battles or limited and collaboration events give
+(auras, aura colours and white lines, meters, avatar parts, titles, paper
+cups, keyholders, chat stamps, start menu backgrounds) can't be earned.
+`--profile` owns them on your card:
+
+```sh
+initiald-launcher --profile ta5 show                    # what the card owns
+initiald-launcher --profile ta5 unlock all              # every item of every group
+initiald-launcher --profile ta5 unlock aura,meter       # only some groups
+initiald-launcher --profile ta5 give keyholder_list=520,521   # item numbers of one list
+```
+
+Groups: `avatar`, `title`, `stamp`, `keyholder`, `papercup`, `meter`,
+`aura`, `menu` (start menu backgrounds), or `all`. Use `ta3` for Season 3.
+
+- Close the launcher and the game first; `--profile` refuses to change a
+  card while either runs.
+- The card (`saves/<game>/idac/<card>.json`) is copied to
+  `saves/<game>/profile-backups/<card>-<time>.json` before it changes,
+  and the new card replaces it in one step. Running the same command again
+  changes nothing.
+- `unlock` only owns the items the game's own data tables name. It skips
+  the unfinished "dummy" parts (the placeholder rows of the avatar tables,
+  the stamps named "Dummy", the reserved keyholder slots) and every number
+  past the tables, which is where unfinished parts show up. Items that only
+  the game's encrypted patch archive adds are not known, so they are not
+  unlocked.
+- `give` takes any number the list has room for and says which ones the
+  tables don't name. Background music, DX colours and under-neon lights have
+  no table the launcher reads, so they are `give` only. Car paints are kept
+  per car and are not covered yet.
+- Several cards in the saves folder: pick one with `--card <number>`.
+- To undo, copy a backup over `saves/<game>/idac/<card>.json`.
+
 Each run writes `runtimes/<game>/session.log` (including the latest lines
 from windowsarcadeloader's `wal-<system>.log` and `amdaemon.log` written
 during that run). A game that couldn't start is also noted in

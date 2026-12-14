@@ -6,6 +6,21 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- THE ARCADE Season 3 and 5: `--profile <ta3|ta5> show | unlock <groups> |
+  give <list>=<ids>` owns, on your Aime card, the items the local game
+  server can never give (online battles, limited and collaboration events):
+  avatar parts, titles, chat stamps, keyholders, paper cups, meters, auras
+  (shape, colour, white lines) and start menu backgrounds
+  ([#43](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/43),
+  requested by `@JellyCatto`). `unlock` owns only the items the game's own
+  data tables name, without their unfinished "dummy" rows and the numbers
+  past the tables; `give` takes any number a list has room for. The card is
+  backed up to `saves/<game>/profile-backups/` first, replaced in one step,
+  left alone when nothing changes, and never changed while the launcher or
+  a game runs. Not yet seen in the game's own customize screens.
+
 ### Changed
 
 - Initial D 6 AA, 7 AAX and 8 Infinity: the game's own DirectInput now gets
@@ -15,7 +30,9 @@ All notable changes to this launcher. The format follows
   keyboard, mouse and pads itself, for example the keyboard and mouse layout
   Steam Input sends while the game window has focus
   ([#32](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/32)).
-  Not yet seen in a real game run: check it before release.
+  Headless runs of all three on Linux (`docs/RUNTIME_NOTES.md`): each game
+  got the fake DirectInput, polled the JVS board, and Initial D 8 took
+  Start through it. Not yet tried with Steam Input or on Windows.
 
 ## 0.8.0 - 2026-12-14
 
