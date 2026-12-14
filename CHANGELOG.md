@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-14
+
 ### Added
 
 - Per-game `Steering lock` (`180`, `270` arcade cabinet default, `360`, `540`,

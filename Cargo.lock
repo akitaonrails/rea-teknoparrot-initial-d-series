@@ -1018,7 +1018,7 @@ dependencies = [
 
 [[package]]
 name = "initiald-core"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "rea-launcher",
  "tempfile",
@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "initiald-launcher"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "initiald-core",
