@@ -236,17 +236,18 @@ bind6 = 80:btn_analog_left\nbind7 = 79:btn_analog_right\n\
 bind8 = 29:btn_trigger_right\nbind9 = 27:btn_trigger_left\n\
 bind10 = 4:btn_a\nbind11 = 22:btn_b\nbind12 = 64:insert_card\n";
 
-/// The profile layer the launcher gives windowsarcadeloader for one game:
-/// the runner, a prefix with native XACT (the RingEdge games' sound thread
-/// crashes on Wine's own), no ReShade or gamescope of its own (the launcher
-/// wraps the game), its ports (from `port`), and for THE ARCADE (UE4) the
-/// render size so `-ResX`/`-ResY` matches the window. RingEdge's
-/// `WAL_RINGEDGE_GL_SCALE` is left at the profile's `1360x768` (the game's
-/// own framebuffer size that `glscale` copies from the lower-left corner).
 /// windowsarcadeloader's switch for its fake DirectInput without devices
 /// (`payload-common`'s `dinput.rs`).
 pub const DINPUT_DISABLE: &str = "WAL_DINPUT_DISABLE";
 
+/// The profile layer the launcher gives windowsarcadeloader for one game:
+/// the runner, a prefix with native XACT (the RingEdge games' sound thread
+/// crashes on Wine's own), no ReShade or gamescope of its own (the launcher
+/// wraps the game), its ports (from `port`), for RingEdge the fake
+/// DirectInput ([`DINPUT_DISABLE`]), and for THE ARCADE (UE4) the
+/// render size so `-ResX`/`-ResY` matches the window. RingEdge's
+/// `WAL_RINGEDGE_GL_SCALE` is left at the profile's `1360x768` (the game's
+/// own framebuffer size that `glscale` copies from the lower-left corner).
 pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
     let mut out = String::from(
         "# Written by the launcher before every start.\n\
