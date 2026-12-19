@@ -6,6 +6,8 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-19
+
 ### Added
 
 - Focus-gated keyboard driving for Stage 6, 7, 8, Zero Ver. 2, and THE ARCADE
