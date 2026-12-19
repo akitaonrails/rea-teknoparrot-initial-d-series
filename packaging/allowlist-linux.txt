@@ -2,7 +2,6 @@
 initiald-launcher x
 initiald-launcher.png
 initiald-launcher.desktop
-lib/libSDL2-2.0.so.0
 README.txt
 licenses/LICENSE-GPL-3.0.txt
 licenses/THIRD_PARTY.md
@@ -10,7 +9,6 @@ licenses/SOURCES.txt
 licenses/Barlow-OFL.txt
 licenses/windowsarcadeloader-LICENSE.txt
 licenses/cabextract-LICENSE.txt
-licenses/SDL2-copyright.txt optional
 components/bin/cabextract x
 components/wal/arcade-launcher x
 components/wal/payloads/wal-loader.exe

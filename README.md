@@ -260,11 +260,35 @@ with View change. Zero and THE ARCADE touch your Aime card automatically
 when prompted (press X to touch it manually). The NAOMI 2 games (Flycast)
 read pads with Flycast's own mapping; on the keyboard: `5` coin, `Enter`
 start, arrows steer and shift, `Z` gas, `X` brake, `A` view change, `F1`
-test, `F2` service, `F7` insert card. Stage 4 and 5 (lindbergh-loader on
-Linux) also take keyboard input (`5` coin, `1` start, Left/Right steer,
-Up/Down gas and brake, `A`/`Z` shift up and down, `V` view change, `F7`
-insert card, `T` test, `S` service). Stage 6, 7, 8, Zero and THE ARCADE
-currently require a gamepad or steering wheel.
+test, `F2` service, `F7` insert card. Stage 4 and 5 (lindbergh-loader on Linux) also take keyboard input (`5`
+coin, `1` start, Left/Right steer, Up/Down gas and brake, `A`/`Z` shift up
+and down, `V` view change, `F7` insert card, `T` test, `S` service).
+
+Pads and wheels are read through SDL 3.4.22 (including the Nintendo Switch 2
+Pro Controller over USB). Stage 6, 7, 8, Zero Ver. 2 and THE ARCADE Seasons
+3 and 5 also support keyboard driving while the game window has focus, with
+smooth digital-to-analog steering ramp, fast counter-steering and
+auto-centring:
+
+| Key | Cabinet |
+|---|---|
+| `Left` / `Right` or `A` / `D` | Steering |
+| `Up` or `W` | Gas |
+| `Down` or `S` | Brake |
+| `E` / `Q` (or `X` / `Z`) | Shift up / down |
+| `Numpad 1` to `Numpad 6` | 6-speed gears (Zero and THE ARCADE) |
+| `V` | View change |
+| `Enter` (or `1`) | Start |
+| `5` (or `Backspace`) | Coin |
+| `F7` (or `Tab`) | Insert / touch card |
+| `I` / `J` / `K` / `L` | Menu D-pad (Up / Left / Down / Right) |
+| `F1` / `F2` | Test / Service |
+
+You can override any keyboard binding in `controls.cfg` alongside `pad_*`
+lines (`key_steer_left`, `key_steer_right`, `key_accel`, `key_brake`,
+`key_dpad_up`, `key_dpad_down`, `key_dpad_left`, `key_dpad_right`, and
+`key_<button>`, for example `key_accel = space` or `key_view = c`; `none`
+unbinds an action).
 
 ## Options
 

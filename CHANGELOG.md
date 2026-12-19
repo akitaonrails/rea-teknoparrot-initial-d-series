@@ -6,6 +6,34 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- Focus-gated keyboard driving for Stage 6, 7, 8, Zero Ver. 2, and THE ARCADE
+  Seasons 3 and 5, with smooth digital-to-analog steering ramp, fast
+  counter-steering, auto-centring, conflict-free `Arrows` + `WASD` arcade
+  defaults (`Left`/`Right` or `A`/`D` steer, `Up`/`W` gas, `Down`/`S` brake,
+  `E`/`Q` shift, `Numpad 1` to `Numpad 6` 6-speed gears, `V` view, `Enter`
+  start, `5` coin, `F7`/`Tab` card, `I`/`J`/`K`/`L` menu D-pad, `F1`/`F2`
+  test/service), and optional `key_*` overrides in `controls.cfg`
+  ([#34](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/34)).
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.17.0`, moving controller and wheel input
+  from dynamically linked SDL2 to statically linked SDL 3.4.22 (`sdl3-sys`)
+  with dynamic `libusb-1.0` loading (`libusb-1.0.dll` 1.0.30 bundled on
+  Windows, system `libusb-1.0.so.0` on Linux) so USB HID gamepads including the
+  Nintendo Switch 2 Pro Controller (`057e:2069`) initialize over USB out of the
+  box
+  ([#32](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/32)).
+
+### Fixed
+
+- Direct-drive wheel force feedback now applies 250 Hz software
+  steering-velocity damping, a 3% centre ramp for quantised arcade drive-board
+  bytes, and a 50% minimum hardware damper floor via `rea-launcher-sdk v0.17.0`
+  ([rea-teknoparrot-sega-series#6](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/6)).
+
 ## 0.9.1 - 2026-12-19
 
 ### Added

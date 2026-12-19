@@ -673,3 +673,8 @@ All three were stopped by `--seconds` with 0 leftover processes. ID7 and
 ID8 ended with gamescope 3.17's known `SIGSEGV` on its way out (see
 "Quitting and leftovers"). Not checked: Steam Input's keyboard and mouse
 layout (the reason for #32), a real wheel, and Windows.
+
+## Pending hardware verification (`rea-launcher-sdk v0.17.0`, 2026-12-19)
+
+- SDL 3.4.22 + `libusb 1.0.30` (#32): verified in unit tests, Linux and Windows builds, and headless Wine tests; physical Nintendo Switch 2 Pro Controller (`057e:2069`) USB enumeration still needs confirmation on hardware.
+- Focus-gated keyboard driving (#34): steering ramp, counter-steer, auto-centring, X11/Win32 focus checks and `controls.cfg` `key_*` overrides verified in unit and headless Wine tests; visible desktop gameplay check still pending.

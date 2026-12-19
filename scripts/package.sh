@@ -5,14 +5,15 @@
 #   scripts/package.sh windows   dist/pkg/InitialDLauncher-<version>-windows-x86_64.zip
 #
 # Built pieces (sdk/packaging/build-launcher.sh, the build workflow):
-#   linux    dist/linux/initiald-launcher, dist/linux/lib/libSDL2-2.0.so.0
-#   windows  target/x86_64-pc-windows-gnu/release/initiald-launcher.exe, dist/sdl2/SDL2.dll
+#   linux    dist/linux/initiald-launcher (SDL3 statically linked)
+#   windows  target/x86_64-pc-windows-gnu/release/initiald-launcher.exe, dist/sdl3/libusb-1.0.dll
 # The components are built or fetched once into dist/components with
 # scripts/build-components.sh (windowsarcadeloader from source with
 # patches/wal, both its launchers; GE-Proton, winetricks, Flycast and
 # Microsoft's Visual C++ 2008 x86 installer through packaging/components.pins;
 # the CRT effect and the art), then copied into each package. The launcher is
-# built with the SDK's sdk/packaging/build-launcher.sh (Windows: its pinned SDL2).
+# built with the SDK's sdk/packaging/build-launcher.sh (SDL3 statically linked;
+# Windows also builds libusb-1.0.dll from sdk/packaging/sdl3.pins).
 #
 # lindbergh-loader (CC BY-NC-SA) is never packaged: the Linux package
 # carries the script, its container recipe and patches/lindbergh, and the
@@ -46,14 +47,10 @@ copy_wal() { # the launcher's own program of windowsarcadeloader
 if [ "$os" = linux ]; then
 	bin=$root/dist/linux
 	[ -f "$bin/initiald-launcher" ] || die "missing $bin/initiald-launcher - build it first"
-	[ -f "$bin/lib/libSDL2-2.0.so.0" ] || die "missing $bin/lib/libSDL2-2.0.so.0"
 	"$root/scripts/build-components.sh" "$comps" wal runner winetricks cabextract shaders assets
 	install -m 755 "$bin/initiald-launcher" "$out/initiald-launcher"
 	cp "$root/packaging/appimage/initiald-launcher.png" "$out/initiald-launcher.png"
 	cp "$root/packaging/appimage/initiald-launcher.desktop" "$out/initiald-launcher.desktop"
-	mkdir -p "$out/lib"
-	cp "$bin"/lib/* "$out/lib/"
-	[ -f "$bin/SDL2-copyright.txt" ] && cp "$bin/SDL2-copyright.txt" "$out/licenses/"
 	copy_wal arcade-launcher
 	cp -r "$comps/runner" "$out/components/runner"
 	install -m 755 "$comps/winetricks" "$out/components/winetricks"
@@ -67,10 +64,10 @@ if [ "$os" = linux ]; then
 else
 	exe=${CARGO_TARGET_DIR:-$root/target}/x86_64-pc-windows-gnu/release/initiald-launcher.exe
 	[ -f "$exe" ] || die "missing $exe - run sdk/packaging/build-launcher.sh windows initiald-launcher"
-	[ -f "$root/dist/sdl2/SDL2.dll" ] || die "missing dist/sdl2/SDL2.dll"
+	[ -f "$root/dist/sdl3/libusb-1.0.dll" ] || die "missing dist/sdl3/libusb-1.0.dll"
 	"$root/scripts/build-components.sh" "$comps" wal flycast vcredist directx shaders assets
-	cp "$exe" "$root/dist/sdl2/SDL2.dll" "$out/"
-	for l in "$root"/dist/sdl2/SDL2-*/LICENSE.txt; do cp "$l" "$out/licenses/SDL2-LICENSE.txt"; done
+	cp "$exe" "$root/dist/sdl3/libusb-1.0.dll" "$out/"
+	cp "$root/dist/sdl3/libusb-COPYING.txt" "$out/licenses/libusb-COPYING.txt"
 	copy_wal arcade-launcher.exe
 	# Remove WAL profile files with colons (e.g. SegaRally2Resolution-4:3.cfg)
 	# that are illegal filenames on Windows and abort zip extraction (#4).
