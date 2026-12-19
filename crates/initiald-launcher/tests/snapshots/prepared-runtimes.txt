@@ -110,6 +110,7 @@ gamescope:
   enabled: false
 port: <free>
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 file data/wal/layer-ta5.yaml
 # Written by the launcher before every start.
@@ -120,6 +121,8 @@ reshade: false
 gamescope:
   enabled: false
 port: <free>
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 file data/wal/layer-zero.yaml
 # Written by the launcher before every start.
@@ -130,6 +133,8 @@ reshade: false
 gamescope:
   enabled: false
 port: <free>
+env:
+  WAL_WINDOW_CLOSE: "1"
 link data/wal/systemprofiles -> <tmp>/components/wal/systemprofiles
 dir  data/wal/wine-runners
 link data/wal/wine-runners/runner -> <tmp>/components/runner

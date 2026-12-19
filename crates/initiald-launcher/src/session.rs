@@ -775,12 +775,27 @@ pub fn prepare(
 /// `writable` folders bound back writable, then the game. With a ReShade
 /// effect, gamescope runs with the plan's `HOME` and the game with
 /// `user_home` (see [`Plan::gamescope_home`]).
+#[cfg(all(test, unix))]
 pub fn command_line(
     plan: &Plan,
     libraries: &[PathBuf],
     writable: &[PathBuf],
     bwrap: bool,
     user_home: &str,
+) -> Vec<String> {
+    command_line_for(plan, libraries, writable, bwrap, user_home, true)
+}
+
+/// Like [`command_line`], skipping the outer `gamescope` wrapper when
+/// `use_gamescope` is false (already inside Steam Gaming Mode or an outer
+/// gamescope session, #46).
+pub fn command_line_for(
+    plan: &Plan,
+    libraries: &[PathBuf],
+    writable: &[PathBuf],
+    bwrap: bool,
+    user_home: &str,
+    use_gamescope: bool,
 ) -> Vec<String> {
     CommandLine {
         gamescope: plan.gamescope.clone(),
@@ -792,7 +807,7 @@ pub fn command_line(
         writable: writable.to_vec(),
         cpus: None,
     }
-    .argv(&plan.game.program, &plan.game.args)
+    .argv_for(use_gamescope, &plan.game.program, &plan.game.args)
 }
 
 /// The log of a game's runs (the command, the loaders' output, the end), in
@@ -920,7 +935,16 @@ fn session_argv(p: &Prepared) -> Vec<String> {
     }
     let bwrap = which("bwrap").is_some();
     let user_home = std::env::var("HOME").unwrap_or_default();
-    command_line(plan, &p.libraries, &p.writable, bwrap, &user_home)
+    let headless = plan.gamescope.iter().any(|a| a == "headless");
+    let use_gamescope = headless || !rea_launcher::gamescope::in_gamescope();
+    command_line_for(
+        plan,
+        &p.libraries,
+        &p.writable,
+        bwrap,
+        &user_home,
+        use_gamescope,
+    )
 }
 
 /// Prepends `dir` ahead of `current` in a `PATH` environment string.
@@ -1391,6 +1415,23 @@ mod tests {
             ),
             "{s}"
         );
+        // inside an existing gamescope session (#46): skip nested gamescope while keeping NO_WSI
+        let nested = command_line_for(
+            &plan,
+            &["/lib".into()],
+            &["/lib/data".into()],
+            true,
+            "/home/p",
+            false,
+        )
+        .join(" ");
+        assert!(
+            nested.starts_with(
+                "env ENABLE_GAMESCOPE_WSI=0 DISABLE_GAMESCOPE_WSI=1 bwrap --dev-bind / / "
+            ),
+            "{nested}"
+        );
+        assert!(!nested.contains("gamescope "), "{nested}");
     }
 
     /// A stand-in gamescope whose reaper kills its child at once on TERM,

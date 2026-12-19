@@ -83,6 +83,37 @@ impl Out {
     }
 }
 
+const REMOVE_LIBRARY: &str = "--remove-library";
+
+/// Extracts repeatable `--remove-library <folder>` flags ahead of [`cli::parse`].
+fn split_remove_libraries(args: &[String]) -> Result<(Vec<String>, Vec<String>), String> {
+    let mut removed = Vec::new();
+    let mut rest = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.strip_prefix(REMOVE_LIBRARY) {
+            Some("") => removed.push(it.next().ok_or("--remove-library needs a folder")?.clone()),
+            Some(v) if v.starts_with('=') => {
+                let v = &v[1..];
+                if v.is_empty() {
+                    return Err("--remove-library needs a folder".into());
+                }
+                removed.push(v.to_string());
+            }
+            _ => rest.push(a.clone()),
+        }
+    }
+    Ok((removed, rest))
+}
+
+fn usage(spec: &CliSpec<'_>) -> String {
+    format!(
+        "{}\n  initiald-launcher --remove-library <folder>  remove a library folder (repeatable)\n{}",
+        cli::usage(spec),
+        profile::USAGE
+    )
+}
+
 fn main() -> ExitCode {
     #[cfg(windows)]
     if std::env::args().len() > 1 {
@@ -94,9 +125,15 @@ fn main() -> ExitCode {
     }
     let slugs: Vec<&'static str> = GAMES.iter().map(|g| g.slug).collect();
     let spec = cli_spec(&slugs);
-    let parsed = cli::parse(&spec, args.iter().cloned());
+    let parsed = split_remove_libraries(&args).and_then(|(removed, rest)| {
+        let mut inv = cli::parse(&spec, rest)?;
+        if !removed.is_empty() && inv.mode == Mode::Window {
+            inv.mode = Mode::Configure;
+        }
+        Ok((removed, inv))
+    });
     let run = match &parsed {
-        Ok(inv) => Run {
+        Ok((_, inv)) => Run {
             command: inv.is_command(),
             no_window: inv.no_window(),
             settings_only: false,
@@ -109,22 +146,24 @@ fn main() -> ExitCode {
         log: Log::new(paths.log()),
         says: Audience::of(run, false).mode(),
     };
-    let inv = match parsed {
-        Ok(inv) => inv,
+    let (remove_libraries, inv) = match parsed {
+        Ok(pair) => pair,
         Err(e) => {
-            eprintln!("{e}\n\n{}", cli::usage(&spec));
+            eprintln!("{e}\n\n{}", usage(&spec));
             return ExitCode::from(cli::BAD_COMMAND_LINE);
         }
     };
     match inv.mode {
         Mode::Help => {
-            print!("{}\n{}", cli::usage(&spec), profile::USAGE);
+            print!("{}", usage(&spec));
             return ExitCode::from(cli::OK);
         }
         // only reads: works while the window is open
-        Mode::List => return finish(list(&paths), &out),
+        Mode::List if remove_libraries.is_empty() => return finish(list(&paths), &out),
         Mode::Check(ref game)
-            if inv.libraries.is_empty() && inv.paths.iter().all(Option::is_none) =>
+            if remove_libraries.is_empty()
+                && inv.libraries.is_empty()
+                && inv.paths.iter().all(Option::is_none) =>
         {
             return finish(
                 config(&paths).and_then(|c| check(&paths, &c, game.as_deref())),
@@ -133,7 +172,7 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
-    let _instance = match single_instance(inv.is_action()) {
+    let _instance = match single_instance(inv.is_action() || !remove_libraries.is_empty()) {
         Ok(guard) => guard,
         Err((text, code)) => {
             if let Some(text) = text {
@@ -142,7 +181,7 @@ fn main() -> ExitCode {
             return ExitCode::from(code);
         }
     };
-    finish(run_mode(&paths, &inv), &out)
+    finish(run_mode(&paths, &inv, &remove_libraries), &out)
 }
 
 /// `--profile ...`: THE ARCADE's card editor, a command run from a
@@ -216,10 +255,16 @@ fn config(paths: &HubPaths) -> Result<HubConfig, String> {
     })
 }
 
-fn run_mode(paths: &HubPaths, inv: &Invocation) -> Result<u8, String> {
+fn run_mode(paths: &HubPaths, inv: &Invocation, remove_libraries: &[String]) -> Result<u8, String> {
     session::cleanup_stale_subst_drives(&paths.data);
     let mut config = config(paths)?;
-    if !inv.libraries.is_empty() || inv.paths.iter().any(Option::is_some) {
+    if !remove_libraries.is_empty()
+        || !inv.libraries.is_empty()
+        || inv.paths.iter().any(Option::is_some)
+    {
+        for dir in remove_libraries {
+            config.remove_library(&typed_path(dir, PathKind::Folder, "")?);
+        }
         for dir in &inv.libraries {
             config.add_library(&typed_path(&dir.to_string_lossy(), PathKind::Folder, "")?);
         }
@@ -624,5 +669,32 @@ mod tests {
         let all = lines(None);
         assert_eq!(all.len(), GAMES.len() + 1);
         assert!(all.last().unwrap().1.starts_with("unknown id5.elf "));
+    }
+
+    #[test]
+    fn remove_library_updates_saved_libraries() {
+        let t = tempfile::tempdir().unwrap();
+        let p = crate::paths::in_dir(t.path());
+        let a = t.path().join("a");
+        let b = t.path().join("b");
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        let inv = parse_v(&[
+            "--library",
+            a.to_str().unwrap(),
+            "--library",
+            b.to_str().unwrap(),
+        ])
+        .unwrap();
+        run_mode(&p, &inv, &[]).unwrap();
+        let (removed, rest) =
+            split_remove_libraries(&["--remove-library".into(), a.to_str().unwrap().into()])
+                .unwrap();
+        assert!(rest.is_empty());
+        let mut inv = parse_v(&[]).unwrap();
+        inv.mode = Mode::Configure;
+        run_mode(&p, &inv, &removed).unwrap();
+        let saved = config(&p).unwrap();
+        assert_eq!(saved.libraries, vec![b]);
     }
 }

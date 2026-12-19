@@ -172,8 +172,8 @@ pub const OPTIONS: &[OptionSpec] = &[
         "steering_lock",
         Kind::Choice(LOCKS),
         "Steering lock",
-        "How far your wheel turns from full left to full right in the game; the \
-         cabinets turned 270°.",
+        "How far your wheel turns from full left to full right in the game; Zero and THE ARCADE \
+         cabinets turn 270°, while 540° suits Stage 6 to 8 on 900° or 1080° wheels.",
     ),
     OptionSpec::new(
         "force_feedback",

@@ -255,6 +255,7 @@ pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
          gamescope:\n  enabled: false\n",
     );
     out.push_str(&format!("port: {port}\n"));
+    out.push_str("env:\n  WAL_WINDOW_CLOSE: \"1\"\n");
     if let Route::Wal {
         system: "ringedge", ..
     } = game.route
@@ -265,7 +266,7 @@ pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
         // reading the PC's keyboard, mouse and pads, such as the keyboard
         // and mouse layout Steam Input sends when the game window has focus
         // (#32). The profiles of 6, 7 and 8 don't set it themselves.
-        out.push_str(&format!("env:\n  {DINPUT_DISABLE}: \"1\"\n"));
+        out.push_str(&format!("  {DINPUT_DISABLE}: \"1\"\n"));
     }
     if let Route::Wal { system: "alls", .. } = game.route {
         out.push_str(&format!(
@@ -503,12 +504,16 @@ mod tests {
         for id in [GameId::Id6, GameId::Id7, GameId::Id8] {
             let layer = wal_layer(game(id), Size::new(1360, 768), 34100);
             assert!(
-                layer.contains("\nenv:\n  WAL_DINPUT_DISABLE: \"1\"\n"),
+                layer.contains("\nenv:\n  WAL_WINDOW_CLOSE: \"1\"\n  WAL_DINPUT_DISABLE: \"1\"\n"),
                 "{id:?}: {layer}"
             );
         }
         for id in [GameId::Zero, GameId::TheArcade3, GameId::TheArcade5] {
             let layer = wal_layer(game(id), Size::new(1920, 1080), 34100);
+            assert!(
+                layer.contains("\nenv:\n  WAL_WINDOW_CLOSE: \"1\"\n"),
+                "{id:?}: {layer}"
+            );
             assert!(!layer.contains(DINPUT_DISABLE), "{id:?}: {layer}");
         }
     }

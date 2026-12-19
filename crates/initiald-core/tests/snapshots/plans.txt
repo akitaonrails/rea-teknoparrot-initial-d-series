@@ -1465,6 +1465,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id6 custom
 size 1360x768
@@ -1491,6 +1492,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id6 linear
 size 1360x768
@@ -1515,6 +1517,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id6 headless
 size 1360x768
@@ -1541,6 +1544,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id7 defaults
 size 1360x768
@@ -1565,6 +1569,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id7 custom
 size 1360x768
@@ -1591,6 +1596,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id7 linear
 size 1360x768
@@ -1615,6 +1621,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id7 headless
 size 1360x768
@@ -1641,6 +1648,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id8 defaults
 size 1360x768
@@ -1665,6 +1673,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id8 custom
 size 1360x768
@@ -1691,6 +1700,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id8 linear
 size 1360x768
@@ -1715,6 +1725,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux id8 headless
 size 1360x768
@@ -1741,6 +1752,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Linux zero defaults
 size 1920x1080
@@ -1764,6 +1776,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Linux zero custom
 size 2560x1440
 program /c/wal/arcade-launcher
@@ -1788,6 +1802,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Linux zero linear
 size 1920x1080
 program /c/wal/arcade-launcher
@@ -1810,6 +1826,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Linux zero headless
 size 2560x1440
 program /c/wal/arcade-launcher
@@ -1834,6 +1852,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Linux ta3 defaults
 size 1920x1080
 program /c/wal/arcade-launcher
@@ -1856,6 +1876,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta3 custom
 size 2560x1440
@@ -1881,6 +1903,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta3 linear
 size 1920x1080
@@ -1904,6 +1928,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta3 headless
 size 2560x1440
@@ -1929,6 +1955,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta5 defaults
 size 1920x1080
@@ -1952,6 +1980,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta5 custom
 size 2560x1440
@@ -1977,6 +2007,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta5 linear
 size 1920x1080
@@ -2000,6 +2032,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta5 headless
 size 2560x1440
@@ -2025,6 +2059,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows id1 defaults
 size 853x480
@@ -3456,6 +3492,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id6 custom
 size 1360x768
@@ -3478,6 +3515,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id6 linear
 size 1360x768
@@ -3500,6 +3538,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id6 headless
 size 1360x768
@@ -3522,6 +3561,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id7 defaults
 size 1360x768
@@ -3544,6 +3584,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id7 custom
 size 1360x768
@@ -3566,6 +3607,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id7 linear
 size 1360x768
@@ -3588,6 +3630,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id7 headless
 size 1360x768
@@ -3610,6 +3653,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id8 defaults
 size 1360x768
@@ -3632,6 +3676,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id8 custom
 size 1360x768
@@ -3654,6 +3699,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id8 linear
 size 1360x768
@@ -3676,6 +3722,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows id8 headless
 size 1360x768
@@ -3698,6 +3745,7 @@ gamescope:
   enabled: false
 port: 33700
 env:
+  WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
 == Windows zero defaults
 size 1920x1080
@@ -3719,6 +3767,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Windows zero custom
 size 2560x1440
 program /c/wal/arcade-launcher.exe
@@ -3739,6 +3789,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Windows zero linear
 size 1920x1080
 program /c/wal/arcade-launcher.exe
@@ -3759,6 +3811,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Windows zero headless
 size 2560x1440
 program /c/wal/arcade-launcher.exe
@@ -3779,6 +3833,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 == Windows ta3 defaults
 size 1920x1080
 program /c/wal/arcade-launcher.exe
@@ -3799,6 +3855,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta3 custom
 size 2560x1440
@@ -3820,6 +3878,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta3 linear
 size 1920x1080
@@ -3841,6 +3901,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta3 headless
 size 2560x1440
@@ -3862,6 +3924,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta5 defaults
 size 1920x1080
@@ -3883,6 +3947,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta5 custom
 size 2560x1440
@@ -3904,6 +3970,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta5 linear
 size 1920x1080
@@ -3925,6 +3993,8 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta5 headless
 size 2560x1440
@@ -3946,4 +4016,6 @@ reshade: false
 gamescope:
   enabled: false
 port: 33700
+env:
+  WAL_WINDOW_CLOSE: "1"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]

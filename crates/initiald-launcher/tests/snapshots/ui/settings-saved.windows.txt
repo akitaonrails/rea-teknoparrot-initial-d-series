@@ -11,7 +11,7 @@ Button label="Output size" value="1920 × 1080 (1080p)" description="On Windows 
 Button label="Upscaler" value="FSR 1 (sharp upscale)" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @60,364 796x50
 Button label="Sharpness" value="5" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @60,414 796x50
 Button label="Fullscreen" value="On" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @60,464 796x50
-Button label="Steering lock" value="270°" description="How far your wheel turns from full left to full right in the game; the cabinets turned 270°." @60,514 796x50
+Button label="Steering lock" value="270°" description="How far your wheel turns from full left to full right in the game; Zero and THE ARCADE cabinets turn 270°, while 540° suits Stage 6 to 8 on 900° or 1080° wheels." @60,514 796x50
 Button label="Steering lock: previous" @572,519 28x40
 Button label="Steering lock: next" @818,519 28x40
 Button label="Force feedback" value="Auto" description="The strength of the wheel's force feedback, in percent of the game's; 0 turns it off. Unset: the game's own, or half of it on a direct-drive wheel." @60,564 796x50
@@ -42,7 +42,7 @@ Button label="Output size" value="1920 × 1080 (1080p)" description="On Windows 
 Button label="Upscaler" value="FSR 1 (sharp upscale)" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @67,404 742x56
 Button label="Sharpness" value="5" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @67,460 742x56
 Button label="Fullscreen" value="On" description="On Windows the game sets its own screen mode; this option is for gamescope on Linux." disabled @67,516 742x56
-Button label="Steering lock" value="270°" description="How far your wheel turns from full left to full right in the game; the cabinets turned 270°." @67,571 742x56
+Button label="Steering lock" value="270°" description="How far your wheel turns from full left to full right in the game; Zero and THE ARCADE cabinets turn 270°, while 540° suits Stage 6 to 8 on 900° or 1080° wheels." @67,571 742x56
 Button label="Steering lock: previous" @493,577 31x44
 Button label="Steering lock: next" @767,577 31x44
 Button label="Force feedback" value="Auto" description="The strength of the wheel's force feedback, in percent of the game's; 0 turns it off. Unset: the game's own, or half of it on a direct-drive wheel." @67,627 742x56

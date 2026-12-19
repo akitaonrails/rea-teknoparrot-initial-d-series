@@ -211,6 +211,7 @@ then lists every game it found. The same is possible from the terminal:
 ```sh
 initiald-launcher --library /path/to/TeknoParrot --library /path/to/naomi2 \
                   --naomi2-bios /path/to/naomi2.zip
+initiald-launcher --remove-library /old/path
 initiald-launcher --list
 ```
 
@@ -272,7 +273,12 @@ them): the size the game draws at, the wheel's steering lock (`180`, `270`,
 `360`, `540`, `900`, `full`) and force feedback strength (`0` to `200`
 percent, or unset for automatic), and the stick dead zone; on Linux also
 the size shown on screen, the upscaler (FSR 1, NIS, smooth, sharp pixels)
-and its sharpness, and full screen.
+and its sharpness, and full screen. Steering lock is saved per game: Zero
+and THE ARCADE cabinets use Sega's 270° `838-15069` steering assembly (as
+do the NAOMI 2 cabinets' ~270° stoppers), while Lindbergh and RingEdge
+cabinets (Stage 4 through 8) had wider physical travel (~450° to 540°), so
+players on 900° or 1080° wheels often keep `270` on Zero and THE ARCADE and
+set `540` on Stage 6, 7 and 8.
 
 ```sh
 initiald-launcher --play id6

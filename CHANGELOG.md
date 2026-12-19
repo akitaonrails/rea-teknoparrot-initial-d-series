@@ -6,6 +6,42 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- `--remove-library <folder>` CLI flag (alongside the Remove button on the
+  Folders and BIOS page) to remove a saved game library folder without editing
+  `launcher.cfg` by hand.
+- Added Logitech RS50 Direct Drive base (`046d:c276`) and dual-clutch rim
+  pedal axis recognition via `rea-launcher-sdk v0.16.0`.
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.16.0`.
+- Clarified per-generation cabinet steering lock guidance in the `Steering
+  lock` description and `README.md` (`270` for Zero, THE ARCADE and NAOMI 2
+  cabinets; `540` often preferred for Stage 6, 7 and 8 on 900 or 1080 degree
+  wheels)
+  ([#45](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/45)).
+
+### Fixed
+
+- Linux / SteamOS / Bazzite Gaming Mode: when the launcher is already running
+  inside an outer `gamescope` session (`GAMESCOPE_WAYLAND_DISPLAY`), it no
+  longer spawns a nested `gamescope` wrapper while keeping `NO_WSI` and
+  read-only `bwrap` binds, fixing `CreateSwapchainKHR` WSI popups and black
+  screens when launching games from Steam Gaming Mode
+  ([#46](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/46)).
+- Windows (`winhost` in `patches/wal/0016-winhost-supervise-background-processes.patch`):
+  background helper processes (`amdaemon.exe` in Zero and THE ARCADE) are now
+  supervised across startup and gameplay, and if one exits early (`0xC0000135`
+  `STATUS_DLL_NOT_FOUND` or `0xC000007B` `STATUS_INVALID_IMAGE_FORMAT`) the
+  launcher stops the session immediately and lists any missing imported DLLs
+  from the PE import table instead of leaving the game stuck at `INITIALIZING`
+  ([#47](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/47)).
+- Enabled `WAL_WINDOW_CLOSE=1` across all `windowsarcadeloader` games (Stage 6,
+  7, 8, Zero Ver. 2, and THE ARCADE Season 3 and 5) so `Alt+F4` and window
+  close requests cleanly exit every Windows-built cabinet game.
+
 ## 0.9.0 - 2026-12-14
 
 ### Added

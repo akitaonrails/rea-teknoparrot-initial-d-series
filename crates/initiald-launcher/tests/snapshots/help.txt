@@ -28,6 +28,7 @@ Test options for --play:
 
   initiald-launcher --help                   this text
 
+  initiald-launcher --remove-library <folder>  remove a library folder (repeatable)
 THE ARCADE profile (Aime card) editor, Season 3 (ta3) and Season 5 (ta5):
   initiald-launcher --profile <ta3|ta5> show [--card <n>]
       what the card owns, per item list
