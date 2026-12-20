@@ -56,14 +56,13 @@ lindbergh)
   checkout "$LINDBERGH_REPO" "$LINDBERGH_COMMIT" "$work/lindbergh-loader"
   for p in "$here"/patches/lindbergh/*.patch; do git -C "$work/lindbergh-loader" apply "$p"; done
   engine=$(command -v docker || command -v podman) || { echo "lindbergh: needs docker or podman" >&2; exit 1; }
+  # Remove any incomplete or rootless-Podman subuid-owned (100999:100999) folder from pre-0.10.1 builds (#49).
+  rm -rf "$out/lindbergh" 2>/dev/null || "$engine" run --rm -v "$out:/parent" ubuntu:22.04 rm -rf /parent/lindbergh
   mkdir -p "$out/lindbergh"
   # REA_BUILD_NAME: the container's name, so the launcher can stop it
   "$engine" run --rm --name "${REA_BUILD_NAME:-rea-initiald-build-$$}" -v "$work/lindbergh-loader:/src:ro" -v "$out/lindbergh:/out" \
-    -v "$here/scripts/lindbergh-in-container.sh:/build.sh:ro" -e OWNER="$(id -u):$(id -g)" \
+    -v "$here/scripts/lindbergh-in-container.sh:/build.sh:ro" \
     ubuntu:22.04 sh /build.sh
-  cp "$work/lindbergh-loader/libs/libssl.so.0.9.7" "$work/lindbergh-loader/libs/libcrypto.so.0.9.7" \
-     "$work/lindbergh-loader/libs/libopenal.so.0" "$out/lindbergh/"
-  cp "$work/lindbergh-loader/LICENSE.md" "$out/lindbergh/LICENSE.md"
   ;;
 wal)
   stamp="$WAL_COMMIT $(cat "$here"/patches/wal/*.patch | sha256sum | cut -c1-16)"

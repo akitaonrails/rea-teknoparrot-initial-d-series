@@ -92,10 +92,10 @@ fn check_components(game: &Game, p: &HubPaths) -> Result<()> {
     let c = p.components();
     let windows = Host::current() == Host::Windows;
     let need: Vec<PathBuf> = match game.route {
-        Route::Lindbergh => vec![
-            c.lindbergh.join("lindbergh"),
-            c.lindbergh.join("lindbergh.so"),
-        ],
+        Route::Lindbergh => crate::paths::LINDBERGH_FILES
+            .into_iter()
+            .map(|f| c.lindbergh.join(f))
+            .collect(),
         Route::Wal { .. } if windows => vec![
             c.wal.join("arcade-launcher.exe"),
             c.wal.join("payloads"),
@@ -567,9 +567,10 @@ fn clear_readonly_tree(root: &Path) {
 }
 
 /// Whether `game` needs lindbergh-loader built first (its first start on
-/// this computer).
+/// this computer, or an incomplete earlier build missing 32-bit SSL/OpenAL
+/// libraries, #49).
 fn needs_lindbergh_build(paths: &HubPaths, game: &Game) -> bool {
-    game.route == Route::Lindbergh && !paths.lindbergh().join("lindbergh.so").is_file()
+    game.route == Route::Lindbergh && !crate::paths::lindbergh_ready(&paths.lindbergh())
 }
 
 /// Builds lindbergh-loader into the data folder with
@@ -617,7 +618,7 @@ fn build_lindbergh(paths: &HubPaths, stop: &AtomicBool) -> Result<()> {
         }
         std::thread::sleep(SETUP_POLL);
     };
-    if !status.success() || !paths.lindbergh().join("lindbergh.so").is_file() {
+    if !status.success() || !crate::paths::lindbergh_ready(&paths.lindbergh()) {
         bail!(
             "building lindbergh-loader failed ({status}); its output is in {}",
             log_path.display()
@@ -807,7 +808,12 @@ pub fn command_line_for(
         writable: writable.to_vec(),
         cpus: None,
     }
-    .argv_for(use_gamescope, &plan.game.program, &plan.game.args)
+    .argv_with_env(
+        use_gamescope,
+        &plan.game.env,
+        &plan.game.program,
+        &plan.game.args,
+    )
 }
 
 /// The log of a game's runs (the command, the loaders' output, the end), in
@@ -965,9 +971,9 @@ fn run_once(
 ) -> Result<Outcome> {
     let argv = session_argv(p);
     let mut cmd = Command::new(&argv[0]);
+    session::scrub_proxy_env(&mut cmd);
     cmd.args(&argv[1..])
         .current_dir(&p.plan.game.cwd)
-        .envs(p.plan.game.env.iter().map(|(k, v)| (k, v)))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .stdin(if p.plan.input_pipe.is_some() {
@@ -975,6 +981,9 @@ fn run_once(
         } else {
             Stdio::null()
         });
+    if Host::current() == Host::Windows {
+        cmd.envs(p.plan.game.env.iter().map(|(k, v)| (k, v)));
+    }
     if Host::current() == Host::Linux && p.components_bin.is_dir() {
         let base = p
             .plan
@@ -1164,6 +1173,26 @@ mod host_tests {
         for id in [GameId::Id4, GameId::Id5] {
             assert_eq!(setup_needed(&paths, game(id)), [], "{id:?}");
         }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn incomplete_lindbergh_build_missing_libssl_triggers_rebuild_setup() {
+        let t = tempfile::tempdir().unwrap();
+        let paths = crate::paths::in_dir(t.path());
+        let id5 = game(GameId::Id5);
+        let dir = paths.lindbergh();
+        fs::create_dir_all(&dir).unwrap();
+        for f in ["lindbergh", "lindbergh.so"] {
+            fs::write(dir.join(f), b"").unwrap();
+        }
+        assert_eq!(setup_needed(&paths, id5), [Setup::Lindbergh]);
+        assert!(check_components(id5, &paths).is_err());
+        for f in crate::paths::LINDBERGH_FILES {
+            fs::write(dir.join(f), b"").unwrap();
+        }
+        assert_eq!(setup_needed(&paths, id5), []);
+        assert!(check_components(id5, &paths).is_ok());
     }
 
     #[test]

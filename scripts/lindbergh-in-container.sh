@@ -30,5 +30,10 @@ apt-get install -y -qq --no-install-recommends freeglut3:i386 libstdc++5:i386 li
 for l in libglut.so.3 libstdc++.so.5 libXmu.so.6 libXi.so.6 libGLU.so.1 libXt.so.6 libSM.so.6 libICE.so.6 libbsd.so.0 libmd.so.0; do
   cp -L /usr/lib/i386-linux-gnu/$l /out/
 done
-chown -R "${OWNER:-0:0}" /out
+cp /src/libs/libssl.so.0.9.7 /src/libs/libcrypto.so.0.9.7 /src/libs/libopenal.so.0 /src/LICENSE.md /out/
+src_owner=$(stat -c '%u:%g' /src)
+case $src_owner in
+  65534:* | *:65534) ;;
+  *) chown -R "$src_owner" /out ;;
+esac
 echo DONE

@@ -8,6 +8,9 @@ first start marker None
 first start marker Some("data/runtimes/ta5/AMFS/sysfile.dat")
 dir  data/components
 dir  data/components/lindbergh
+file data/components/lindbergh/libcrypto.so.0.9.7
+file data/components/lindbergh/libopenal.so.0
+file data/components/lindbergh/libssl.so.0.9.7
 file data/components/lindbergh/lindbergh
 file data/components/lindbergh/lindbergh.so
 dir  data/runtimes

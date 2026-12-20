@@ -134,7 +134,7 @@ fn prepare_builds_the_runtime_folders() {
         fs::write(file, b"").unwrap();
     }
     fs::create_dir_all(&c.lindbergh).unwrap();
-    for file in ["lindbergh", "lindbergh.so"] {
+    for file in crate::paths::LINDBERGH_FILES {
         fs::write(c.lindbergh.join(file), b"").unwrap();
     }
     let mut out = String::new();

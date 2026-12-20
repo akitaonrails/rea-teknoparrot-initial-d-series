@@ -237,7 +237,7 @@ Title: ALLS payload: `0x84` constant-force direction inverted and `84 00 00` pul
 
 ## C8: windowsarcadeloader, ALLS Unreal Engine 4 OS HTTP proxy isolation
 
-Status: needs verification on reporter's Windows 10 PC (#48); unit-tested under headless Wine (`x86_64-pc-windows-gnu`).
+Status: verified on Windows 10 with FlClash active, Windows System Proxy enabled, and persistent user `HTTP_PROXY` / `HTTPS_PROXY` environment variables (#48); unit-tested under headless Wine (`x86_64-pc-windows-gnu`).
 
 Title: ALLS payload: isolate Unreal Engine 4 HTTP game-server requests from host Windows/env HTTP proxies (Initial D THE ARCADE ERROR 6503)
 
@@ -259,7 +259,12 @@ Title: ALLS payload: isolate Unreal Engine 4 HTTP game-server requests from host
 > `WinHttpGetIEProxyConfigForCurrentUser`, and passes `lpszProxy` to `libcurl`
 > (`CURLOPT_PROXY`) without applying `lpszProxyBypass`. `libcurl` then calls
 > `ws2_32!connect` toward `127.0.0.1:<proxy_port>` instead of
-> `192.168.158.254:80`, bypassing `allnet.rs`'s router address redirect.
+> `192.168.158.254:80`, bypassing `allnet.rs`'s router address redirect. In
+> addition, because `GameProject-Win64-Shipping.exe`'s C runtime snapshots the
+> Win32 environment block at process creation before `wal_alls.dll` runs
+> `SetEnvironmentVariableW`, persistent user `HTTP_PROXY` / `HTTPS_PROXY` /
+> `ALL_PROXY` variables must also be removed from the child `Command` before
+> spawning the game session.
 >
 > The patch below clears inherited `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`
 > variables (`NO_PROXY=*`) at ALLS payload startup, intercepts
@@ -267,7 +272,9 @@ Title: ALLS payload: isolate Unreal Engine 4 HTTP game-server requests from host
 > `WinHttpGetDefaultProxyConfiguration`, `WinHttpOpen`, and `InternetOpenA/W`
 > across both static IAT imports and `GetProcAddress`, redirects game-process
 > `WinHttpConnect` calls targeting the virtual router's port 80 to `gs::port()`,
-> and logs up to 16 distinct unredirected game TCP targets for diagnostics.
+> and logs up to 16 distinct unredirected game TCP targets for diagnostics;
+> the launcher also strips `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` and sets
+> `NO_PROXY=*` on child game session commands before process creation.
 >
 > (attach `patches/wal/0017-alls-bypass-os-proxy-and-subnet-binds.patch`)
 

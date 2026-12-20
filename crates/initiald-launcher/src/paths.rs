@@ -47,6 +47,22 @@ pub const NAOMI2_BIOS: PathField = PathField {
 /// The path fields, in `HubConfig::paths` order.
 pub static FIELDS: [PathField; 1] = [NAOMI2_BIOS];
 
+/// Required binaries and 32-bit runtime libraries in a complete `lindbergh/`
+/// component folder (#49).
+pub const LINDBERGH_FILES: [&str; 5] = [
+    "lindbergh",
+    "lindbergh.so",
+    "libssl.so.0.9.7",
+    "libcrypto.so.0.9.7",
+    "libopenal.so.0",
+];
+
+/// Whether `dir` holds a complete `lindbergh-loader` build including its
+/// 32-bit OpenSSL 0.9.7 and OpenAL libraries (#49).
+pub fn lindbergh_ready(dir: &Path) -> bool {
+    LINDBERGH_FILES.iter().all(|f| dir.join(f).is_file())
+}
+
 /// Initial D's folders besides the hub's.
 pub trait Folders {
     /// Per-game card and progress saves (`<data>/saves/<slug>`).
@@ -82,7 +98,7 @@ impl Folders for HubPaths {
 
     fn lindbergh(&self) -> PathBuf {
         let packaged = self.components.join("lindbergh");
-        if packaged.join("lindbergh.so").is_file() {
+        if lindbergh_ready(&packaged) {
             packaged
         } else {
             self.lindbergh_build_target().join("lindbergh")
@@ -151,6 +167,13 @@ mod tests {
         let dev = t.path().join("pkg/components/lindbergh");
         std::fs::create_dir_all(&dev).unwrap();
         std::fs::write(dev.join("lindbergh.so"), b"").unwrap();
+        // Incomplete folder missing libssl.so.0.9.7 is not treated as ready (#49).
+        assert!(!lindbergh_ready(&dev));
+        assert_eq!(p.lindbergh(), t.path().join("data/components/lindbergh"));
+        for f in LINDBERGH_FILES {
+            std::fs::write(dev.join(f), b"").unwrap();
+        }
+        assert!(lindbergh_ready(&dev));
         assert_eq!(p.lindbergh(), dev);
     }
 }

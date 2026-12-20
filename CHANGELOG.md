@@ -6,17 +6,41 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.18.0`.
+
 ### Fixed
 
 - Isolated Sega ALLS cabinet processes (`amdaemon.exe` and Unreal Engine 4's
   `GameProject-Win64-Shipping.exe`) from host Windows system HTTP proxies and
-  `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables so *Initial D
-  THE ARCADE* Season 3 and Season 5 connect directly to the local `idac` card
-  and profile server instead of routing `http://192.168.158.254/...` through a
-  desktop proxy and falling back to offline guest mode (`"Aime is not
-  available"`, `ERROR 6503`), and mapped `amdaemon.exe` subnet socket binds to
-  `0.0.0.0` on Windows (`patches/wal/0017`,
-  [#48](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/48)).
+  persistent user `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment
+  variables (both in `patches/wal/0017` and on the parent session command via
+  `rea_launcher::session::scrub_proxy_env`, before the child C runtime snapshots
+  `_environ`) so *Initial D THE ARCADE* Season 3 and Season 5 connect directly
+  to the local `idac` card and profile server instead of routing
+  `http://192.168.158.254/...` through a desktop proxy and falling back to
+  offline guest mode (`"Aime is not available"`, `ERROR 6503`), and mapped
+  `amdaemon.exe` subnet socket binds to `0.0.0.0` on Windows
+  ([#48](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/48)).
+- Linux / CachyOS / SteamOS / Arch (Initial D Arcade Stage 4 and 5,
+  [#49](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/49)):
+  - `scripts/lindbergh-in-container.sh` and `scripts/build-components.sh` now
+    copy `libssl.so.0.9.7`, `libcrypto.so.0.9.7`, `libopenal.so.0` and
+    `LICENSE.md` inside the build container and match `/out` ownership to
+    `stat -c '%u:%g' /src` instead of passing `-e OWNER=$(id -u):$(id -g)`,
+    which mapped container UID `1000` to host subuid `100999:100999` under
+    rootless Podman and caused host `cp` of `libssl.so.0.9.7` to fail with
+    `Permission denied`.
+  - Existing incomplete `components/lindbergh` folders missing
+    `libssl.so.0.9.7`, `libcrypto.so.0.9.7` or `libopenal.so.0` (including
+    folders previously stranded with `100999:100999` ownership) are now
+    detected automatically on Play and rebuilt cleanly without manual commands.
+  - Per-game Linux environment variables (`LD_LIBRARY_PATH`, `XDG_*`, `WINE`)
+    are now injected inside `bwrap` (`--setenv`) or after `gamescope --` via
+    `CommandLine::argv_with_env` (`rea-launcher-sdk` `v0.18.0`), so
+    `cap_sys_nice=eip` (`AT_SECURE=1`) on `/usr/bin/gamescope` or a setuid
+    `bwrap` never strips `LD_LIBRARY_PATH` before `id4.elf` / `id5.elf` starts.
 
 ## 0.10.0 - 2026-12-19
 
