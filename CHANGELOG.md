@@ -6,6 +6,18 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Isolated Sega ALLS cabinet processes (`amdaemon.exe` and Unreal Engine 4's
+  `GameProject-Win64-Shipping.exe`) from host Windows system HTTP proxies and
+  `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables so *Initial D
+  THE ARCADE* Season 3 and Season 5 connect directly to the local `idac` card
+  and profile server instead of routing `http://192.168.158.254/...` through a
+  desktop proxy and falling back to offline guest mode (`"Aime is not
+  available"`, `ERROR 6503`), and mapped `amdaemon.exe` subnet socket binds to
+  `0.0.0.0` on Windows (`patches/wal/0017`,
+  [#48](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/48)).
+
 ## 0.10.0 - 2026-12-19
 
 ### Added

@@ -235,3 +235,39 @@ Title: ALLS payload: `0x84` constant-force direction inverted and `84 00 00` pul
 >
 > (attach `patches/wal/0015-alls-ffb-constant-force-direction.patch`)
 
+## C8: windowsarcadeloader, ALLS Unreal Engine 4 OS HTTP proxy isolation
+
+Status: needs verification on reporter's Windows 10 PC (#48); unit-tested under headless Wine (`x86_64-pc-windows-gnu`).
+
+Title: ALLS payload: isolate Unreal Engine 4 HTTP game-server requests from host Windows/env HTTP proxies (Initial D THE ARCADE ERROR 6503)
+
+> On Windows 10 machines with an active system HTTP proxy (`ProxyEnable=1` in
+> `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings`, such as
+> Clash, v2rayN, Fiddler, or corporate proxies) or `HTTP_PROXY` / `ALL_PROXY`
+> environment variables, Initial D THE ARCADE Season 3 and Season 5 boot to
+> `"Currently, it is not possible to play in networked mode. Aime is not
+> available."` and fail every card touch with `ERROR 6503`, even when Initial D
+> Arcade Stage Zero Ver. 2 works on the same PC.
+>
+> `wal-alls.log` shows `allnet` (`PowerOn`, `WinHttpConnect("naominet.jp")`)
+> and `aimedb` (raw TCP on router port `22345`) succeeding, while `idac`
+> (`127.0.0.1:<WAL_PORT+104>`) receives zero HTTP requests. Unlike Zero's raw
+> TCP title protocol (`192.168.149.1:10000`), THE ARCADE uses Unreal Engine 4's
+> `FCurlHttpManager` (`libcurl`), whose
+> `FWindowsPlatformHttp::GetOperatingSystemProxyAddress()` delay-loads
+> `WINHTTP.dll` through `GetProcAddress`, queries
+> `WinHttpGetIEProxyConfigForCurrentUser`, and passes `lpszProxy` to `libcurl`
+> (`CURLOPT_PROXY`) without applying `lpszProxyBypass`. `libcurl` then calls
+> `ws2_32!connect` toward `127.0.0.1:<proxy_port>` instead of
+> `192.168.158.254:80`, bypassing `allnet.rs`'s router address redirect.
+>
+> The patch below clears inherited `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`
+> variables (`NO_PROXY=*`) at ALLS payload startup, intercepts
+> `WinHttpGetIEProxyConfigForCurrentUser`,
+> `WinHttpGetDefaultProxyConfiguration`, `WinHttpOpen`, and `InternetOpenA/W`
+> across both static IAT imports and `GetProcAddress`, redirects game-process
+> `WinHttpConnect` calls targeting the virtual router's port 80 to `gs::port()`,
+> and logs up to 16 distinct unredirected game TCP targets for diagnostics.
+>
+> (attach `patches/wal/0017-alls-bypass-os-proxy-and-subnet-binds.patch`)
+

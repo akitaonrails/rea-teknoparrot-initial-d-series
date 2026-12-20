@@ -1,0 +1,603 @@
+diff --git a/crates/payload-alls/src/allnet.rs b/crates/payload-alls/src/allnet.rs
+index 0bc6b7af..8bcaddd4 100644
+--- a/crates/payload-alls/src/allnet.rs
++++ b/crates/payload-alls/src/allnet.rs
+@@ -273,6 +273,17 @@ unsafe extern "system" fn win_http_connect(session: usize, server: *const u16, p
+         let len = (0..).take_while(|&i| unsafe { *server.add(i) } != 0).count();
+         String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(server, len) })
+     };
++    let host_lower = host.to_ascii_lowercase();
++    let r = crate::netenv::router();
++    if IN_GAME.load(Ordering::Relaxed)
++        && !TITLE_IN_DAEMON.load(Ordering::Relaxed)
++        && host_lower == format!("{}.{}.{}.{}", r[0], r[1], r[2], r[3])
++        && port_ == 80
++    {
++        log!("allnet: {host}:{port_} -> the game server");
++        let local: Vec<u16> = "127.0.0.1".encode_utf16().chain(Some(0)).collect();
++        return unsafe { orig(session, local.as_ptr(), crate::gs::port(), reserved) };
++    }
+     if is_allnet(&host) {
+         log!("allnet: {host}:{port_} -> the payload's server");
+         let local: Vec<u16> = "127.0.0.1".encode_utf16().chain(Some(0)).collect();
+@@ -300,6 +311,9 @@ fn moved(address: *const u8, length: i32) -> Option<[u8; 16]> {
+         return Some(m);
+     }
+     if a[0] != 2 || a[4..8] != crate::netenv::router() {
++        if a[0] == 2 && IN_GAME.load(Ordering::Relaxed) {
++            log_unredirected_game_connect([a[4], a[5], a[6], a[7]], u16::from_be_bytes([a[2], a[3]]));
++        }
+         return None;
+     }
+     // port 80: ALL.Net (the payload's server; in the game: its game server, `gs.rs`), 22345:
+@@ -373,6 +387,38 @@ pub(crate) fn init_title_redirect() {
+ 
+ /// The redirection of ALL.Net's connections only (the game's process: the server is
+ /// amdaemon's; port 80: the game's own game server, `gs.rs`).
++/// Logs at most 16 distinct non-router TCP destinations attempted by the game process (for
++/// example, `127.0.0.1:7890` when a third-party Winsock/HTTP proxy intercepts game server traffic,
++/// #48), ignoring the payload's own local ports.
++fn log_unredirected_game_connect(ip: [u8; 4], dst_port: u16) {
++    let wal_base = std::env::var("WAL_PORT")
++        .ok()
++        .and_then(|p| p.parse::<u16>().ok())
++        .unwrap_or(wal_protocol::DEFAULT_PORT);
++    let own_loopback = ip == [127, 0, 0, 1]
++        && (dst_port == wal_base
++            || dst_port == port()
++            || dst_port == crate::aimedb::port()
++            || dst_port == crate::gs::port()
++            || dst_port == crate::idz::port()
++            || dst_port == crate::billing::port());
++    if own_loopback {
++        return;
++    }
++    static SEEN: std::sync::Mutex<Vec<([u8; 4], u16)>> = std::sync::Mutex::new(Vec::new());
++    let mut guard = SEEN.lock().unwrap_or_else(|e| e.into_inner());
++    if guard.len() < 16 && !guard.contains(&(ip, dst_port)) {
++        guard.push((ip, dst_port));
++        log!(
++            "allnet: unredirected game connection to {}.{}.{}.{}:{dst_port}",
++            ip[0],
++            ip[1],
++            ip[2],
++            ip[3]
++        );
++    }
++}
++
+ pub(crate) fn init_redirect() {
+     IN_GAME.store(true, Ordering::Relaxed);
+     unsafe {
+@@ -380,6 +426,9 @@ pub(crate) fn init_redirect() {
+         if let Some(orig) = iat::hook("ws2_32.dll", "WSAConnect", wsa_connect as *const () as usize) {
+             WSA_CONNECT.store(orig, Ordering::Relaxed);
+         }
++        if let Some(orig) = iat::hook("winhttp.dll", "WinHttpConnect", win_http_connect as *const () as usize) {
++            CONNECT.store(orig, Ordering::Relaxed);
++        }
+     }
+ }
+ 
+diff --git a/crates/payload-alls/src/daemon.rs b/crates/payload-alls/src/daemon.rs
+index 3c72956c..9297bc2c 100644
+--- a/crates/payload-alls/src/daemon.rs
++++ b/crates/payload-alls/src/daemon.rs
+@@ -399,6 +399,7 @@ pub(crate) fn init() {
+     crate::sysfile::apply();
+     crate::netsh::init();
+     crate::netenv::init(cabinet.subnet);
++    crate::udp::init_daemon();
+     if std::env::var("WAL_ALLS_BOARD").is_ok_and(|v| v.trim() == "chusan") {
+         crate::chuni::init_daemon();
+     }
+diff --git a/crates/payload-alls/src/indrun.rs b/crates/payload-alls/src/indrun.rs
+index 50039c22..72b72b4d 100644
+--- a/crates/payload-alls/src/indrun.rs
++++ b/crates/payload-alls/src/indrun.rs
+@@ -112,6 +112,7 @@ fn hook(base: usize) {
+         iat::hook_module(base, "advapi32.dll", "GetUserNameW", get_user_name_w as *const () as usize);
+     }
+     crate::registry::hook_module_if_needed(base);
++    crate::proxy::hook_module(base);
+     wal_payload_common::drive::redirect_module_base(base);
+ }
+ 
+diff --git a/crates/payload-alls/src/lib.rs b/crates/payload-alls/src/lib.rs
+index 8c72d60b..a8ad08da 100644
+--- a/crates/payload-alls/src/lib.rs
++++ b/crates/payload-alls/src/lib.rs
+@@ -101,6 +101,7 @@ mod led;
+ mod netenv;
+ mod netsh;
+ mod pki;
++mod proxy;
+ mod registry;
+ mod stat;
+ mod sysfile;
+@@ -139,6 +140,7 @@ pub extern "system" fn DllMain(module: HINSTANCE, reason: u32, _reserved: *mut c
+ fn start() {
+     {
+         wal_payload_common::start("alls");
++        proxy::init();
+         if std::env::var("WAL_ALLS_CLOCK").map_or(true, |v| v.trim() != "0") { clock::init(); }
+         stat::init();
+         if is_daemon() {
+diff --git a/crates/payload-alls/src/proxy.rs b/crates/payload-alls/src/proxy.rs
+new file mode 100644
+index 00000000..f284ff95
+--- /dev/null
++++ b/crates/payload-alls/src/proxy.rs
+@@ -0,0 +1,414 @@
++//! Isolates ALLS cabinet processes (`amdaemon.exe` and Unreal Engine 4 games such as
++//! *Initial D THE ARCADE* Season 3 and Season 5) from host HTTP proxies (#48).
++//!
++//! *Initial D THE ARCADE* talks to the payload's local `idac` server by posting HTTP JSON through
++//! Unreal Engine 4's `FCurlHttpManager` (`libcurl`) to `http://192.168.158.254/<ver>/initiald/...`,
++//! expecting `allnet.rs`'s `ws2_32!connect` hook to redirect `192.168.158.254:80` to
++//! `127.0.0.1:<gs_port>`. On Windows 10/11 machines running a system HTTP proxy (Clash, v2rayN,
++//! Shadowsocks, Fiddler, corporate proxy, or `HTTP_PROXY` / `ALL_PROXY` environment variables):
++//! - UE4's `FWindowsPlatformHttp::GetOperatingSystemProxyAddress()` delay-loads `WINHTTP.dll` via
++//!   `GetProcAddress` and calls `WinHttpGetIEProxyConfigForCurrentUser`, passing `lpszProxy`
++//!   (`127.0.0.1:7890`, etc.) to `libcurl` (`CURLOPT_PROXY`) while ignoring `lpszProxyBypass`;
++//! - `libcurl` also honours `http_proxy` / `HTTP_PROXY` / `all_proxy` / `ALL_PROXY`.
++//!
++//! Either path makes `libcurl` connect to the proxy's address instead of `192.168.158.254:80`, so
++//! `allnet.rs` never sees the router address, `idac` receives zero requests, and the title screen
++//! falls back to `"Currently, it is not possible to play in networked mode. Aime is not available."`
++//! (`ERROR 6503`), even though *Initial D Zero* (raw binary TCP on port 10000) and `aimedb` (raw
++//! binary TCP on port 22345) work on the same PC.
++
++use std::ffi::{CStr, c_void};
++use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++
++use wal_payload_common::{iat, log};
++use windows_sys::Win32::Foundation::SetLastError;
++
++const ERROR_INVALID_PARAMETER: u32 = 87;
++const WINHTTP_ACCESS_TYPE_NO_PROXY: u32 = 1;
++const INTERNET_OPEN_TYPE_PRECONFIG: u32 = 0;
++const INTERNET_OPEN_TYPE_DIRECT: u32 = 1;
++const INTERNET_OPEN_TYPE_PRECONFIG_WITH_NO_AUTOPROXY: u32 = 4;
++
++const PROXY_ENV_VARS: [&str; 6] = [
++    "HTTP_PROXY",
++    "http_proxy",
++    "HTTPS_PROXY",
++    "https_proxy",
++    "ALL_PROXY",
++    "all_proxy",
++];
++
++#[repr(C)]
++pub(crate) struct WinHttpCurrentUserIeProxyConfig {
++    pub auto_detect: i32,
++    pub auto_config_url: *mut u16,
++    pub proxy: *mut u16,
++    pub proxy_bypass: *mut u16,
++}
++
++#[repr(C)]
++pub(crate) struct WinHttpProxyInfo {
++    pub access_type: u32,
++    pub proxy: *mut u16,
++    pub proxy_bypass: *mut u16,
++}
++
++static LOGGED_IE_PROXY: AtomicBool = AtomicBool::new(false);
++static ORIG_GET_PROC_ADDRESS: AtomicUsize = AtomicUsize::new(0);
++static ORIG_WINHTTP_OPEN: AtomicUsize = AtomicUsize::new(0);
++static ORIG_INTERNET_OPEN_A: AtomicUsize = AtomicUsize::new(0);
++static ORIG_INTERNET_OPEN_W: AtomicUsize = AtomicUsize::new(0);
++
++/// Clears process-local proxy environment variables inherited from the host shell and marks all
++/// destinations as direct (`NO_PROXY=*`) for `libcurl`.
++pub(crate) fn scrub_env() {
++    let mut cleared = Vec::new();
++    for key in PROXY_ENV_VARS {
++        if std::env::var_os(key).is_some() {
++            cleared.push(key);
++        }
++        unsafe { std::env::remove_var(key) };
++    }
++    unsafe {
++        std::env::set_var("NO_PROXY", "*");
++        std::env::set_var("no_proxy", "*");
++    }
++    if !cleared.is_empty() {
++        log!("proxy: cleared inherited proxy env ({})", cleared.join(", "));
++    }
++}
++
++pub(crate) unsafe extern "system" fn win_http_get_ie_proxy_config_for_current_user(
++    cfg: *mut WinHttpCurrentUserIeProxyConfig,
++) -> i32 {
++    if cfg.is_null() {
++        unsafe { SetLastError(ERROR_INVALID_PARAMETER) };
++        return 0;
++    }
++    unsafe {
++        (*cfg).auto_detect = 0;
++        (*cfg).auto_config_url = std::ptr::null_mut();
++        (*cfg).proxy = std::ptr::null_mut();
++        (*cfg).proxy_bypass = std::ptr::null_mut();
++    }
++    if !LOGGED_IE_PROXY.swap(true, Ordering::Relaxed) {
++        log!("proxy: bypassed OS WinHTTP IE proxy configuration");
++    }
++    1
++}
++
++pub(crate) unsafe extern "system" fn win_http_get_default_proxy_configuration(
++    info: *mut WinHttpProxyInfo,
++) -> i32 {
++    if info.is_null() {
++        unsafe { SetLastError(ERROR_INVALID_PARAMETER) };
++        return 0;
++    }
++    unsafe {
++        (*info).access_type = WINHTTP_ACCESS_TYPE_NO_PROXY;
++        (*info).proxy = std::ptr::null_mut();
++        (*info).proxy_bypass = std::ptr::null_mut();
++    }
++    1
++}
++
++unsafe extern "system" fn win_http_open(
++    agent: *const u16,
++    _access_type: u32,
++    _proxy: *const u16,
++    _bypass: *const u16,
++    flags: u32,
++) -> usize {
++    type F = unsafe extern "system" fn(*const u16, u32, *const u16, *const u16, u32) -> usize;
++    let orig: F = unsafe { std::mem::transmute(ORIG_WINHTTP_OPEN.load(Ordering::Relaxed)) };
++    unsafe {
++        orig(
++            agent,
++            WINHTTP_ACCESS_TYPE_NO_PROXY,
++            std::ptr::null(),
++            std::ptr::null(),
++            flags,
++        )
++    }
++}
++
++unsafe extern "system" fn internet_open_a(
++    agent: *const u8,
++    access_type: u32,
++    proxy: *const u8,
++    bypass: *const u8,
++    flags: u32,
++) -> usize {
++    type F = unsafe extern "system" fn(*const u8, u32, *const u8, *const u8, u32) -> usize;
++    let orig: F = unsafe { std::mem::transmute(ORIG_INTERNET_OPEN_A.load(Ordering::Relaxed)) };
++    if matches!(
++        access_type,
++        INTERNET_OPEN_TYPE_PRECONFIG | INTERNET_OPEN_TYPE_PRECONFIG_WITH_NO_AUTOPROXY
++    ) {
++        return unsafe {
++            orig(
++                agent,
++                INTERNET_OPEN_TYPE_DIRECT,
++                std::ptr::null(),
++                std::ptr::null(),
++                flags,
++            )
++        };
++    }
++    unsafe { orig(agent, access_type, proxy, bypass, flags) }
++}
++
++unsafe extern "system" fn internet_open_w(
++    agent: *const u16,
++    access_type: u32,
++    proxy: *const u16,
++    bypass: *const u16,
++    flags: u32,
++) -> usize {
++    type F = unsafe extern "system" fn(*const u16, u32, *const u16, *const u16, u32) -> usize;
++    let orig: F = unsafe { std::mem::transmute(ORIG_INTERNET_OPEN_W.load(Ordering::Relaxed)) };
++    if matches!(
++        access_type,
++        INTERNET_OPEN_TYPE_PRECONFIG | INTERNET_OPEN_TYPE_PRECONFIG_WITH_NO_AUTOPROXY
++    ) {
++        return unsafe {
++            orig(
++                agent,
++                INTERNET_OPEN_TYPE_DIRECT,
++                std::ptr::null(),
++                std::ptr::null(),
++                flags,
++            )
++        };
++    }
++    unsafe { orig(agent, access_type, proxy, bypass, flags) }
++}
++
++unsafe extern "system" fn get_proc_address(module: *mut c_void, name: *const u8) -> usize {
++    type F = unsafe extern "system" fn(*mut c_void, *const u8) -> usize;
++    let orig: F = unsafe { std::mem::transmute(ORIG_GET_PROC_ADDRESS.load(Ordering::Relaxed)) };
++    let f = unsafe { orig(module, name) };
++    if f == 0 || (name as usize) >> 16 == 0 {
++        return f;
++    }
++    match unsafe { CStr::from_ptr(name.cast()) }.to_bytes() {
++        b"WinHttpGetIEProxyConfigForCurrentUser" => {
++            win_http_get_ie_proxy_config_for_current_user as *const () as usize
++        }
++        b"WinHttpGetDefaultProxyConfiguration" => {
++            win_http_get_default_proxy_configuration as *const () as usize
++        }
++        b"WinHttpOpen" => {
++            let ours = win_http_open as *const () as usize;
++            if f != ours {
++                let _ = ORIG_WINHTTP_OPEN.compare_exchange(0, f, Ordering::Relaxed, Ordering::Relaxed);
++            }
++            ours
++        }
++        b"InternetOpenA" => {
++            let ours = internet_open_a as *const () as usize;
++            if f != ours {
++                let _ =
++                    ORIG_INTERNET_OPEN_A.compare_exchange(0, f, Ordering::Relaxed, Ordering::Relaxed);
++            }
++            ours
++        }
++        b"InternetOpenW" => {
++            let ours = internet_open_w as *const () as usize;
++            if f != ours {
++                let _ =
++                    ORIG_INTERNET_OPEN_W.compare_exchange(0, f, Ordering::Relaxed, Ordering::Relaxed);
++            }
++            ours
++        }
++        _ => f,
++    }
++}
++
++/// Installs WinHTTP / WinINet proxy bypass hooks on `base` (including `GetProcAddress` for UE4's
++/// delay-loaded `WINHTTP.dll`).
++pub(crate) fn hook_module(base: usize) {
++    if base == 0 {
++        return;
++    }
++    unsafe {
++        iat::hook_module(
++            base,
++            "winhttp.dll",
++            "WinHttpGetIEProxyConfigForCurrentUser",
++            win_http_get_ie_proxy_config_for_current_user as *const () as usize,
++        );
++        iat::hook_module(
++            base,
++            "winhttp.dll",
++            "WinHttpGetDefaultProxyConfiguration",
++            win_http_get_default_proxy_configuration as *const () as usize,
++        );
++        let open = win_http_open as *const () as usize;
++        if let Some(o) = iat::hook_module(base, "winhttp.dll", "WinHttpOpen", open).filter(|&o| o != open) {
++            let _ = ORIG_WINHTTP_OPEN.compare_exchange(0, o, Ordering::Relaxed, Ordering::Relaxed);
++        }
++        let inet_a = internet_open_a as *const () as usize;
++        if let Some(o) = iat::hook_module(base, "wininet.dll", "InternetOpenA", inet_a).filter(|&o| o != inet_a) {
++            let _ = ORIG_INTERNET_OPEN_A.compare_exchange(0, o, Ordering::Relaxed, Ordering::Relaxed);
++        }
++        let inet_w = internet_open_w as *const () as usize;
++        if let Some(o) = iat::hook_module(base, "wininet.dll", "InternetOpenW", inet_w).filter(|&o| o != inet_w) {
++            let _ = ORIG_INTERNET_OPEN_W.compare_exchange(0, o, Ordering::Relaxed, Ordering::Relaxed);
++        }
++        let gpa = get_proc_address as *const () as usize;
++        for dll in ["kernel32.dll", "kernelbase.dll"] {
++            if let Some(o) = iat::hook_module(base, dll, "GetProcAddress", gpa).filter(|&o| o != gpa) {
++                let _ = ORIG_GET_PROC_ADDRESS.compare_exchange(0, o, Ordering::Relaxed, Ordering::Relaxed);
++            }
++        }
++    }
++}
++
++pub(crate) fn init() {
++    scrub_env();
++    hook_module(iat::game_module());
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
++    use windows_sys::Win32::System::Registry::{
++        HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ,
++        RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegSetValueExW,
++    };
++
++    fn wide(s: &str) -> Vec<u16> {
++        s.encode_utf16().chain(Some(0)).collect()
++    }
++
++    struct GuardedProxy {
++        hkey: HKEY,
++        enable_name: Vec<u16>,
++        server_name: Vec<u16>,
++    }
++
++    impl Drop for GuardedProxy {
++        fn drop(&mut self) {
++            unsafe {
++                RegDeleteValueW(self.hkey, self.enable_name.as_ptr());
++                RegDeleteValueW(self.hkey, self.server_name.as_ptr());
++                RegCloseKey(self.hkey);
++            }
++        }
++    }
++
++    #[test]
++    fn init_clears_inherited_proxy_env_and_intercepts_delay_loaded_winhttp_ie_proxy() {
++        unsafe {
++            std::env::set_var("HTTP_PROXY", "http://127.0.0.1:7890");
++            std::env::set_var("all_proxy", "socks5://127.0.0.1:7891");
++            std::env::remove_var("NO_PROXY");
++        }
++
++        // Seed HKCU Internet Settings with an active system proxy (as Clash / v2rayN do on Windows)
++        // so Wine's real WinHttpGetIEProxyConfigForCurrentUser returns 127.0.0.1:7890 unless our
++        // hook intercepts UE4's delay-loaded GetProcAddress lookup.
++        let subkey = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings");
++        let mut hkey: HKEY = std::ptr::null_mut();
++        let rc = unsafe {
++            RegCreateKeyExW(
++                HKEY_CURRENT_USER,
++                subkey.as_ptr(),
++                0,
++                std::ptr::null(),
++                REG_OPTION_NON_VOLATILE,
++                KEY_WRITE,
++                std::ptr::null(),
++                &mut hkey,
++                std::ptr::null_mut(),
++            )
++        };
++        assert_eq!(rc, 0);
++        let enable_name = wide("ProxyEnable");
++        let enable_val: u32 = 1;
++        let server_name = wide("ProxyServer");
++        let server_val = wide("127.0.0.1:7890");
++        unsafe {
++            RegSetValueExW(
++                hkey,
++                enable_name.as_ptr(),
++                0,
++                REG_DWORD,
++                (&enable_val as *const u32).cast(),
++                4,
++            );
++            RegSetValueExW(
++                hkey,
++                server_name.as_ptr(),
++                0,
++                REG_SZ,
++                server_val.as_ptr().cast(),
++                (server_val.len() * 2) as u32,
++            );
++        }
++        let _guard = GuardedProxy {
++            hkey,
++            enable_name,
++            server_name,
++        };
++
++        init();
++
++        assert!(std::env::var_os("HTTP_PROXY").is_none(), "HTTP_PROXY must be cleared");
++        assert!(std::env::var_os("all_proxy").is_none(), "all_proxy must be cleared");
++        assert_eq!(std::env::var("NO_PROXY").as_deref(), Ok("*"));
++        assert_eq!(std::env::var("no_proxy").as_deref(), Ok("*"));
++
++        let winhttp = unsafe { LoadLibraryA(c"winhttp.dll".as_ptr().cast()) };
++        assert!(!winhttp.is_null());
++        let get_ie = unsafe {
++            GetProcAddress(
++                winhttp,
++                c"WinHttpGetIEProxyConfigForCurrentUser".as_ptr().cast(),
++            )
++        }
++        .expect("WinHttpGetIEProxyConfigForCurrentUser export");
++        let get_ie_fn: unsafe extern "system" fn(*mut WinHttpCurrentUserIeProxyConfig) -> i32 =
++            unsafe { std::mem::transmute(get_ie) };
++
++        let mut ie_cfg = WinHttpCurrentUserIeProxyConfig {
++            auto_detect: 1,
++            auto_config_url: std::ptr::dangling_mut(),
++            proxy: std::ptr::dangling_mut(),
++            proxy_bypass: std::ptr::dangling_mut(),
++        };
++        let ok = unsafe { get_ie_fn(&mut ie_cfg) };
++
++        assert_eq!(ok, 1);
++        assert_eq!(ie_cfg.auto_detect, 0);
++        assert!(
++            ie_cfg.proxy.is_null(),
++            "OS IE proxy should be hidden from UE4 HTTP client, got non-null pointer"
++        );
++        assert!(ie_cfg.auto_config_url.is_null());
++        assert!(ie_cfg.proxy_bypass.is_null());
++        assert_eq!(unsafe { get_ie_fn(std::ptr::null_mut()) }, 0);
++
++        let get_def = unsafe {
++            GetProcAddress(
++                winhttp,
++                c"WinHttpGetDefaultProxyConfiguration".as_ptr().cast(),
++            )
++        }
++        .expect("WinHttpGetDefaultProxyConfiguration export");
++        let get_def_fn: unsafe extern "system" fn(*mut WinHttpProxyInfo) -> i32 =
++            unsafe { std::mem::transmute(get_def) };
++        let mut def_info = WinHttpProxyInfo {
++            access_type: 3,
++            proxy: std::ptr::dangling_mut(),
++            proxy_bypass: std::ptr::dangling_mut(),
++        };
++        assert_eq!(unsafe { get_def_fn(&mut def_info) }, 1);
++        assert_eq!(def_info.access_type, WINHTTP_ACCESS_TYPE_NO_PROXY);
++        assert!(def_info.proxy.is_null());
++        assert!(def_info.proxy_bypass.is_null());
++        assert_eq!(unsafe { get_def_fn(std::ptr::null_mut()) }, 0);
++    }
++}
+diff --git a/crates/payload-alls/src/udp.rs b/crates/payload-alls/src/udp.rs
+index 10fb888f..4e790e80 100644
+--- a/crates/payload-alls/src/udp.rs
++++ b/crates/payload-alls/src/udp.rs
+@@ -111,6 +111,37 @@ fn bound(addr: [u8; 4]) -> Option<[u8; 4]> {
+     (addr == crate::netenv::iface()).then_some([0, 0, 0, 0])
+ }
+ 
++/// amdaemon's binds: any of the subnet's host addresses is mapped to `0.0.0.0` so native Windows
++/// never fails its LAN beacons with `WSAEADDRNOTAVAIL` (`os error 10049`).
++fn bound_in_subnet(addr: [u8; 4], subnet: [u8; 4]) -> Option<[u8; 4]> {
++    (addr[..3] == subnet[..3] && !matches!(addr[3], 0 | 255)).then_some([0, 0, 0, 0])
++}
++
++unsafe extern "system" fn daemon_bind(socket: usize, address: *const u8, length: i32) -> i32 {
++    let real: unsafe extern "system" fn(usize, *const u8, i32) -> i32 =
++        unsafe { std::mem::transmute(BIND.load(Ordering::Relaxed)) };
++    match mapped(address, length, |a| bound_in_subnet(a, crate::netenv::iface())) {
++        Some(m) => {
++            trace(format_args!(
++                "amdaemon binds port {} on every address",
++                u16::from_be_bytes([m[2], m[3]])
++            ));
++            unsafe { real(socket, m.as_ptr(), length) }
++        }
++        None => unsafe { real(socket, address, length) },
++    }
++}
++
++pub(crate) fn init_daemon() {
++    let f = daemon_bind as *const () as usize;
++    let orig = unsafe { iat::hook_ordinal(iat::game_module(), "WS2_32.dll", 2, f) }
++        .or_else(|| unsafe { iat::hook("ws2_32.dll", "bind", f) });
++    match orig {
++        Some(orig) => BIND.store(orig, Ordering::Relaxed),
++        None => log!("udp: amdaemon's WS2_32 bind not imported"),
++    }
++}
++
+ fn sent_for(addr: [u8; 4], subnet: [u8; 4], wine: bool) -> Option<[u8; 4]> {
+     if addr == [255; 4] || (addr[..3] == subnet[..3] && addr[3] == 255) {
+         return Some(if wine { [127, 255, 255, 255] } else { [127, 0, 0, 1] });
+@@ -263,4 +294,15 @@ mod tests {
+         assert_ne!(actual, 0);
+         assert_ne!(actual, busy);
+     }
++
++    #[test]
++    fn daemon_subnet_binds_map_host_addresses_to_inaddr_any() {
++        let subnet = [192, 168, 158, 5];
++        assert_eq!(bound_in_subnet([192, 168, 158, 5], subnet), Some([0; 4]));
++        assert_eq!(bound_in_subnet([192, 168, 158, 6], subnet), Some([0; 4]));
++        assert_eq!(bound_in_subnet([192, 168, 158, 255], subnet), None);
++        assert_eq!(bound_in_subnet([192, 168, 158, 0], subnet), None);
++        assert_eq!(bound_in_subnet([127, 0, 0, 1], subnet), None);
++        assert_eq!(bound_in_subnet([0, 0, 0, 0], subnet), None);
++    }
+ }
