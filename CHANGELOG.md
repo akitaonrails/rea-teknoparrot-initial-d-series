@@ -6,6 +6,12 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Updated the bundled Linux Wine runner (`GE-Proton`) from `GE-Proton11-17` to
+  `GE-Proton11-19`
+  ([#50](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/50)).
+
 ## 0.10.1 - 2026-12-20
 
 ### Changed
