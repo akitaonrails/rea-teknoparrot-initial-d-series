@@ -217,7 +217,7 @@ impl Launcher {
             cache: HashCache::default(),
             input,
             pad: PadNav::with_repeat(Duration::from_millis(400), Duration::from_millis(120)),
-            bindings: Bindings::new(initiald_core::input::default_pad_map()),
+            bindings: crate::input::default_bindings(),
             wheel_rebind: None,
             #[cfg(test)]
             snapshot: feeder::Snapshot::default(),

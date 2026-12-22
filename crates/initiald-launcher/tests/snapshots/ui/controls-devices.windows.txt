@@ -12,6 +12,8 @@ Button label="View change: Y. Change" @76,572 231x24
 Button label="Start: A / START. Change" @319,432 231x24
 Button label="Insert / remove card: X. Change" @319,460 231x24
 Button label="Insert coin: BACK. Change" @319,488 231x24
+Button label="Operator test menu: -. Change" @319,516 231x24
+Button label="Service: -. Change" @319,544 231x24
 Button label="Reset" @442,598 120x38
 Meter label="Steering" value="-50%" level=-50
 Meter label="Gas" value="25%" level=25
@@ -51,6 +53,8 @@ Button label="View change: Y. Change" @84,636 224x27
 Button label="Start: A / START. Change" @322,480 224x27
 Button label="Insert / remove card: X. Change" @322,511 224x27
 Button label="Insert coin: BACK. Change" @322,542 224x27
+Button label="Operator test menu: -. Change" @322,573 224x27
+Button label="Service: -. Change" @322,604 224x27
 Button label="Reset" @426,664 133x42
 Meter label="Steering" value="-50%" level=-50
 Meter label="Gas" value="25%" level=25

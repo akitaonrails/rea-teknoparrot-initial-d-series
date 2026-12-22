@@ -109,7 +109,9 @@ ran into setting these games up, especially on Linux (details in
   through windowsarcadeloader's virtual stick, and their force feedback is
   played back on your wheel (with Sega `838-15069` constant-force polarity
   fixed for Zero and THE ARCADE in `patches/wal/0015`). The Controls page
-  shows live steering, pedals and buttons.
+  shows live steering, pedals and buttons, and lets you put the cabinet's
+  operator **Test** and **Service** buttons on a wheel button, a USB button
+  box or a spare pad button.
 - **Cards and saves in one place.** Every game in the series saves progress
   through its emulated card reader or local Aime server (magnetic cards for
   Ver. 1–5, RFID license cards for 6–8, local Aime profiles for Zero and
@@ -253,6 +255,15 @@ runs, the pad belongs to the game.
 | Start or A | Start |
 | X | Insert / touch card |
 | Back | Coin |
+| (none; set on the Controls page) | Operator test menu / Service |
+
+The operator test menu and Service buttons start free: on the Controls
+page, press **Change** beside *Operator test menu* or *Service* and press
+the pad or wheel button you want (L3 and R3 are spare on a pad). The
+choice is saved in `controls.cfg` (`pad_test`, `pad_service`) or, for a
+wheel, in `wheel.ini`. Stage 6 through THE ARCADE read both; Stage 4 and 5
+(lindbergh-loader) read the wheel buttons; the NAOMI 2 games keep Flycast's
+`F1` / `F2`.
 
 The first boot of a RingEdge or Nu game asks you to centre the wheel and
 press Start; a "Card Stocker Cleaning" notice on later boots is closed

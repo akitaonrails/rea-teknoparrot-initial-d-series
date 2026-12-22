@@ -698,6 +698,125 @@ fn a_127_button_wheel_remaps_axes_and_high_buttons_and_resets() {
     assert!(!paths.wheel_file().exists());
 }
 
+/// #54: the operator test menu and the service button are rows of the
+/// Controls page, free until the player gives them a pad button.
+#[test]
+fn the_controls_page_puts_test_and_service_on_spare_pad_buttons() {
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path());
+    open_tab(&mut h, Tab::Controls);
+    let held = |h: &mut H, input| {
+        h.state_mut().backend_mut().snapshot.held = Some(input);
+        h.run_steps(2);
+        h.state_mut().backend_mut().snapshot.held = None;
+        h.run_steps(2);
+    };
+    click_button(&mut h, "Operator test menu: -. Change");
+    held(&mut h, PadInput::LeftStick);
+    assert!(
+        says(&h, "Operator test menu: L3. Saved."),
+        "{}",
+        hub_testing::dump(&h)
+    );
+    click_button(&mut h, "Service: -. Change");
+    held(&mut h, PadInput::RightStick);
+    assert!(says(&h, "Service: R3. Saved."), "{}", hub_testing::dump(&h));
+    assert!(says(&h, "Operator test menu: L3. Change"));
+    assert!(says(&h, "Service: R3. Change"));
+    let paths = crate::paths::in_dir(t.path());
+    let text = std::fs::read_to_string(paths.controls_file()).unwrap();
+    assert!(text.contains("pad_test = l3"), "{text}");
+    assert!(text.contains("pad_service = r3"), "{text}");
+    let next = crate::input::bindings(&paths, |w| panic!("{w}"));
+    let test = next
+        .map()
+        .inputs(rea_launcher::wheel::Action::Press(Button::Test));
+    assert_eq!(test.collect::<Vec<_>>(), [PadInput::LeftStick]);
+}
+
+/// #54: a wheel button put on Test or Service on the Controls page is saved
+/// in `wheel.ini` and reaches lindbergh-loader's controls as that button.
+#[test]
+fn test_and_service_on_wheel_buttons_reach_lindbergh_controls() {
+    use initiald_core::launch::{PlayerWheel, lindbergh_controls};
+    use rea_launcher::wheel::{DeviceId, DeviceState, wizard};
+    let t = tempfile::tempdir().unwrap();
+    let mut h = hub(t.path());
+    let wheel_id = DeviceId {
+        name: "MOZA R3 Racing Wheel".into(),
+        vid: 0x346e,
+        pid: 0x0005,
+        guid: "030000006e3400000500000011010000".into(),
+    };
+    let resting = DeviceState {
+        axes: vec![0, 0, -32768, 32767],
+        buttons: vec![false; 32],
+    };
+    let profile = WheelProfile::guess(
+        wheel_id.clone(),
+        &resting,
+        Some((Button::GearUp, Button::GearDown)),
+    );
+    let mut snap = two_devices();
+    snap.devices[1].name = "MOZA R3 Racing Wheel".into();
+    h.state_mut().backend_mut().snapshot = snap;
+    h.state_mut().backend_mut().wheel_state = Some((profile, vec![(wheel_id, resting)]));
+    open_tab(&mut h, Tab::Controls);
+    let press = |h: &mut H, label: &str, button: usize| {
+        click_button(h, label);
+        h.run_steps((wizard::WARM_UP_TICKS as usize) + 2);
+        let buttons = &mut h.state_mut().backend_mut().wheel_state.as_mut().unwrap().1[0]
+            .1
+            .buttons;
+        buttons[button] = true;
+        h.run_steps(2);
+        let buttons = &mut h.state_mut().backend_mut().wheel_state.as_mut().unwrap().1[0]
+            .1
+            .buttons;
+        buttons[button] = false;
+        h.run_steps(2);
+    };
+    press(&mut h, "Operator test menu: -. Change", 20);
+    assert!(
+        says(&h, "Operator test menu: BUTTON 21. Saved."),
+        "{}",
+        hub_testing::dump(&h)
+    );
+    press(&mut h, "Service: -. Change", 21);
+    assert!(
+        says(&h, "Service: BUTTON 22. Saved."),
+        "{}",
+        hub_testing::dump(&h)
+    );
+    // the H-shifter is still the last row, after the two new ones
+    assert!(
+        says(&h, "H-shifter: -. Change"),
+        "{}",
+        hub_testing::dump(&h)
+    );
+    let misfits = hub_testing::misfits(&h);
+    assert!(misfits.is_empty(), "{misfits:#?}");
+
+    let paths = crate::paths::in_dir(t.path());
+    let ini = std::fs::read_to_string(paths.wheel_file()).unwrap();
+    let saved = WheelProfile::<Button>::from_cfg(&ini).unwrap();
+    let buttons = crate::input::wheel_buttons(saved);
+    assert!(buttons.contains(&(Button::Test, 20)), "{ini}");
+    assert!(buttons.contains(&(Button::Service, 21)), "{ini}");
+    let controls = lindbergh_controls(Some(&PlayerWheel {
+        emu: Default::default(),
+        buttons,
+    }));
+    assert!(
+        controls.contains("Test = KEY_T, JOY0_BUTTON_20\n"),
+        "{controls}"
+    );
+    assert!(
+        controls.contains("P1_Service = KEY_S, JOY0_BUTTON_21\n"),
+        "{controls}"
+    );
+}
+
 #[test]
 fn h_shifter_wizard_captures_six_gates_on_an_auxiliary_usb_shifter() {
     use rea_launcher::wheel::{DeviceId, DeviceState, Source, wizard};
@@ -764,7 +883,7 @@ fn h_shifter_wizard_captures_six_gates_on_an_auxiliary_usb_shifter() {
         );
     }
 
-    // Also verify the wheel layout fits 720p and 800p with 10 rows and 14 live buttons
+    // Also verify the wheel layout fits 720p and 800p with 12 rows and 14 live buttons
     let misfits = hub_testing::misfits(&h);
     assert!(misfits.is_empty(), "{misfits:#?}");
 }

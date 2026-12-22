@@ -187,6 +187,12 @@ pub fn describe_h_shifter(profile: &WheelProfile<Button>) -> String {
     format!("{}/6 GEARS", gates.len())
 }
 
+/// The cabinet buttons the Controls page lists although the default pad
+/// layout leaves them free: the operator test menu and the service button,
+/// so a player can put them on a wheel button, a USB button box or a spare
+/// pad input (#54).
+pub const UNBOUND: &[Button] = &[Button::Test, Button::Service];
+
 /// The pad layout a player gets before changing anything: triggers for the
 /// pedals, the left stick steers, shoulders shift, Y changes the view.
 pub fn default_pad_map() -> PadMap<Button> {

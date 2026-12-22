@@ -6,6 +6,26 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- The Controls page lists the cabinet's **Operator test menu** and
+  **Service** buttons, free by default, so they can be put on a wheel button,
+  a USB button box or a spare pad button (L3/R3); Stage 6 through THE ARCADE
+  get them on windowsarcadeloader's virtual stick, Stage 4 and 5 as wheel
+  buttons in lindbergh-loader's controls
+  ([#54](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/54)).
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.19.0`.
+
+### Fixed
+
+- Windows: DirectInput wheels (such as the Moza R3) are found again, with
+  DirectInput force feedback, instead of "No controller found"; the SDL3
+  build had lost DirectInput support in SDK `v0.17.0`
+  ([#53](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/53)).
+
 ## 0.10.2 - 2026-12-21
 
 ### Changed

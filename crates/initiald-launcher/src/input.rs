@@ -4,7 +4,9 @@
 //! the force feedback it sends back to the wheel. The native loaders read
 //! SDL themselves.
 
-use initiald_core::input::{Button, StickLayout, apply_default_h_shifter, default_pad_map};
+use initiald_core::input::{
+    Button, StickLayout, UNBOUND, apply_default_h_shifter, default_pad_map,
+};
 use initiald_core::launch::PlayerWheel;
 use initiald_core::settings::Settings;
 use rea_launcher::hub::HubPaths;
@@ -12,17 +14,23 @@ use rea_launcher::hub::bindings::Bindings;
 use rea_launcher::wheel::{KeyMap, Source, WheelProfile};
 use rea_launcher_native::feeder::{self, Frame, InputService, Tuning, Wire};
 
+/// The cabinet's pad layout with its free [`UNBOUND`] rows (Test,
+/// Service), before the player changes anything.
+pub fn default_bindings() -> Bindings<Button> {
+    Bindings::with_unbound(default_pad_map(), UNBOUND)
+}
+
 /// The player's pad layout: the cabinet's, with the changes saved in the
 /// data folder's `controls.cfg`. A file that can't be read leaves the
 /// cabinet's layout, and `warn` hears why.
 pub fn bindings(paths: &HubPaths, warn: impl FnOnce(&str)) -> Bindings<Button> {
     let file = paths.controls_file();
-    Bindings::load(&file, default_pad_map()).unwrap_or_else(|e| {
+    Bindings::load_with_unbound(&file, default_pad_map(), UNBOUND).unwrap_or_else(|e| {
         warn(&format!(
             "{}: {e}; the default pad layout is used",
             file.display()
         ));
-        Bindings::new(default_pad_map())
+        default_bindings()
     })
 }
 
@@ -99,16 +107,7 @@ pub fn player_wheel(paths: &HubPaths) -> Option<PlayerWheel> {
         .find_map(|f| std::fs::read_to_string(f).ok())
         .and_then(|t| WheelProfile::<Button>::from_cfg(&t))
         .filter(|p| (p.wheel.vid, p.wheel.pid) == (w.vid, w.pid));
-    let buttons: Vec<(Button, u32)> = saved
-        .map(|p| {
-            p.buttons
-                .into_iter()
-                .filter_map(|(b, bind)| {
-                    (bind.source == Source::Wheel).then_some((b, bind.button as u32))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let buttons = saved.map(wheel_buttons).unwrap_or_default();
     let on_wheel = |target: Button| {
         buttons
             .iter()
@@ -119,6 +118,17 @@ pub fn player_wheel(paths: &HubPaths) -> Option<PlayerWheel> {
         emu: w.emu(paddles),
         buttons,
     })
+}
+
+/// The cabinet buttons `profile` puts on the wheel base itself (not on an
+/// auxiliary device), with their SDL button numbers: what lindbergh-loader's
+/// controls are told (`JOY0_BUTTON_<n>`).
+pub fn wheel_buttons(profile: WheelProfile<Button>) -> Vec<(Button, u32)> {
+    profile
+        .buttons
+        .into_iter()
+        .filter_map(|(b, bind)| (bind.source == Source::Wheel).then_some((b, bind.button as u32)))
+        .collect()
 }
 
 /// windowsarcadeloader's stick line for one system profile family.
@@ -181,10 +191,74 @@ mod tests {
         assert_eq!(Wal(StickLayout::Alls).quit(), Some("quit"));
     }
 
+    /// #54: the operator test menu and the service button have no pad
+    /// input by default, yet the Controls page lists them; a pad button
+    /// put on them is saved, survives the next start, and reaches
+    /// windowsarcadeloader's stick as its TEST and SERVICE bits.
+    #[test]
+    fn test_and_service_are_rows_a_pad_button_takes_to_the_game() {
+        use initiald_core::input::UNBOUND;
+        use rea_launcher::wal::button;
+        use rea_launcher::wheel::{PadInput, PadSettings, PadState, read_pad};
+        assert_eq!(UNBOUND, &[Button::Test, Button::Service]);
+        let t = tempfile::tempdir().unwrap();
+        let paths = crate::paths::in_dir(t.path());
+        let mut b = bindings(&paths, |w| panic!("{w}"));
+        let rows = b.layout();
+        let row = |label: &str| rows.iter().position(|(l, _)| l == label).unwrap();
+        let (test, service) = (row("Operator test menu"), row("Service"));
+        assert_eq!(rows[test].1, "-");
+        assert_eq!(rows[service].1, "-");
+        assert!(b.rebindable().contains(&test) && b.rebindable().contains(&service));
+        // the eight cabinet rows before them keep their places
+        assert_eq!(rows[8], ("Insert coin".to_string(), "BACK".to_string()));
+        assert_eq!((test, service, rows.len()), (9, 10, 11));
+
+        let file = paths.controls_file();
+        b.rebind_saved(test, PadInput::LeftStick, &file).unwrap();
+        b.rebind_saved(service, PadInput::RightStick, &file)
+            .unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("pad_test = l3"), "{text}");
+        assert!(text.contains("pad_service = r3"), "{text}");
+
+        let next = bindings(&paths, |w| panic!("{w}"));
+        assert_eq!(next.layout()[test].1, "L3");
+        assert_eq!(next.layout()[service].1, "R3");
+        let settings = PadSettings::new(next.map().clone());
+        let pressed = |pad: PadState| read_pad(&settings, &pad, None);
+        let test_read = pressed(PadState {
+            left_stick: true,
+            ..PadState::default()
+        });
+        assert_eq!(test_read.buttons, Button::Test.bit());
+        let service_read = pressed(PadState {
+            right_stick: true,
+            ..PadState::default()
+        });
+        assert_eq!(service_read.buttons, Button::Service.bit());
+        for layout in [StickLayout::RingEdge, StickLayout::Alls] {
+            let line = |controls| {
+                Wal(layout).encode(&Frame {
+                    controls,
+                    ..Frame::default()
+                })
+            };
+            assert_eq!(
+                line(test_read),
+                format!("p1 {:x} 0 0 0 0 0 0\n", button::TEST)
+            );
+            assert_eq!(
+                line(service_read),
+                format!("p1 {:x} 0 0 0 0 0 0\n", button::SERVICE)
+            );
+        }
+    }
+
     #[test]
     fn controls_cfg_key_overrides_parse_on_top_of_cabinet_defaults() {
         use rea_launcher::wheel::{Action, Key};
-        let b = Bindings::new(default_pad_map());
+        let b = default_bindings();
         assert!(custom_key_map("pad_start = start\n", &b).is_none());
         let map = custom_key_map("key_accel = space\nkey_view = c\n", &b).unwrap();
         assert_eq!(
