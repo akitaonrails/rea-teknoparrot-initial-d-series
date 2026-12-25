@@ -204,9 +204,14 @@ fn settings_of_a_lindbergh_game() {
 }
 
 #[test]
+fn settings_of_a_fixed_render_game() {
+    golden("settings-zero", |t, size| settings_of_game(t, size, "zero"));
+}
+
+#[test]
 fn settings_after_a_change() {
     golden("settings-saved", |t, size| {
-        let mut h = settings_of_game(t, size, "zero");
+        let mut h = settings_of_game(t, size, "ta5");
         click_button(&mut h, "Game render size: next");
         h
     });

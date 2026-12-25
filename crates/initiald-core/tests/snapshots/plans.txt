@@ -1467,12 +1467,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id6 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id6 --root /d/wal --profile /d/wal/layer-id6.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
 gamescope home /d/runtimes/id6/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1494,6 +1496,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux id6 linear
 size 1360x768
 program /c/wal/arcade-launcher
@@ -1519,12 +1523,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id6 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id6 --root /d/wal --profile /d/wal/layer-id6.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
 gamescope home /d/runtimes/id6/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1546,6 +1552,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux id7 defaults
 size 1360x768
 program /c/wal/arcade-launcher
@@ -1571,12 +1579,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id7 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id7 --root /d/wal --profile /d/wal/layer-id7.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
 gamescope home /d/runtimes/id7/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1598,6 +1608,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux id7 linear
 size 1360x768
 program /c/wal/arcade-launcher
@@ -1623,12 +1635,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id7 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id7 --root /d/wal --profile /d/wal/layer-id7.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
 gamescope home /d/runtimes/id7/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1650,6 +1664,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux id8 defaults
 size 1360x768
 program /c/wal/arcade-launcher
@@ -1675,12 +1691,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id8 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id8 --root /d/wal --profile /d/wal/layer-id8.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
 gamescope home /d/runtimes/id8/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1702,6 +1720,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux id8 linear
 size 1360x768
 program /c/wal/arcade-launcher
@@ -1727,12 +1747,14 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Linux id8 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher
 args run /d/runtimes/id8 --root /d/wal --profile /d/wal/layer-id8.yaml --input-pipe
 cwd /d/wal
-gamescope -w 1360 -h 768 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
+gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
 gamescope home /d/runtimes/id8/gamescope-home
 input Some(RingEdge)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1754,6 +1776,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Linux zero defaults
 size 1920x1080
 program /c/wal/arcade-launcher
@@ -1778,12 +1802,13 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Linux zero custom
-size 2560x1440
+size 1920x1080
 program /c/wal/arcade-launcher
 args run /d/runtimes/zero --root /d/wal --profile /d/wal/layer-zero.yaml --input-pipe
 cwd /d/wal
-gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
+gamescope -w 1920 -h 1080 -W 1920 -H 1080 -r 60 -F nis --sharpness 12 --reshade-effect crt-lottes.fx
 gamescope home /d/runtimes/zero/gamescope-home
 input Some(Alls)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1804,6 +1829,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Linux zero linear
 size 1920x1080
 program /c/wal/arcade-launcher
@@ -1828,12 +1854,13 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Linux zero headless
-size 2560x1440
+size 1920x1080
 program /c/wal/arcade-launcher
 args run /d/runtimes/zero --root /d/wal --profile /d/wal/layer-zero.yaml --input-pipe
 cwd /d/wal
-gamescope -w 2560 -h 1440 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
+gamescope -w 1920 -h 1080 -W 1920 -H 1080 -r 60 -F linear --reshade-effect crt-lottes.fx --backend headless
 gamescope home /d/runtimes/zero/gamescope-home
 input Some(Alls)
 link /d/wal/systemprofiles -> /c/wal/systemprofiles
@@ -1854,6 +1881,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Linux ta3 defaults
 size 1920x1080
 program /c/wal/arcade-launcher
@@ -1878,6 +1906,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta3 custom
 size 2560x1440
@@ -1905,6 +1934,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta3 linear
 size 1920x1080
@@ -1930,6 +1960,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta3 headless
 size 2560x1440
@@ -1957,6 +1988,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta5 defaults
 size 1920x1080
@@ -1982,6 +2014,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta5 custom
 size 2560x1440
@@ -2009,6 +2042,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Linux ta5 linear
 size 1920x1080
@@ -2034,6 +2068,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Linux ta5 headless
 size 2560x1440
@@ -2061,6 +2096,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows id1 defaults
 size 853x480
@@ -3494,8 +3530,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id6 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id6 --root /d/wal --profile /d/wal/layer-id6.yaml --input-pipe
 cwd /d/wal
@@ -3517,6 +3555,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows id6 linear
 size 1360x768
 program /c/wal/arcade-launcher.exe
@@ -3540,8 +3580,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id6 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id6 --root /d/wal --profile /d/wal/layer-id6.yaml --input-pipe
 cwd /d/wal
@@ -3563,6 +3605,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows id7 defaults
 size 1360x768
 program /c/wal/arcade-launcher.exe
@@ -3586,8 +3630,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id7 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id7 --root /d/wal --profile /d/wal/layer-id7.yaml --input-pipe
 cwd /d/wal
@@ -3609,6 +3655,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows id7 linear
 size 1360x768
 program /c/wal/arcade-launcher.exe
@@ -3632,8 +3680,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id7 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id7 --root /d/wal --profile /d/wal/layer-id7.yaml --input-pipe
 cwd /d/wal
@@ -3655,6 +3705,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows id8 defaults
 size 1360x768
 program /c/wal/arcade-launcher.exe
@@ -3678,8 +3730,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id8 custom
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id8 --root /d/wal --profile /d/wal/layer-id8.yaml --input-pipe
 cwd /d/wal
@@ -3701,6 +3755,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows id8 linear
 size 1360x768
 program /c/wal/arcade-launcher.exe
@@ -3724,8 +3780,10 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "1360x768"
+  WAL_RINGEDGE_GL_SCALE: "1360x768"
 == Windows id8 headless
-size 1360x768
+size 2560x1440
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/id8 --root /d/wal --profile /d/wal/layer-id8.yaml --input-pipe
 cwd /d/wal
@@ -3747,6 +3805,8 @@ port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
   WAL_DINPUT_DISABLE: "1"
+  WAL_RINGEDGE_INITIALD_RES: "2560x1440"
+  WAL_RINGEDGE_GL_SCALE: "2560x1440"
 == Windows zero defaults
 size 1920x1080
 program /c/wal/arcade-launcher.exe
@@ -3769,8 +3829,9 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Windows zero custom
-size 2560x1440
+size 1920x1080
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/zero --root /d/wal --profile /d/wal/layer-zero.yaml --input-pipe
 cwd /d/wal
@@ -3791,6 +3852,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Windows zero linear
 size 1920x1080
 program /c/wal/arcade-launcher.exe
@@ -3813,8 +3875,9 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Windows zero headless
-size 2560x1440
+size 1920x1080
 program /c/wal/arcade-launcher.exe
 args run /d/runtimes/zero --root /d/wal --profile /d/wal/layer-zero.yaml --input-pipe
 cwd /d/wal
@@ -3835,6 +3898,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 == Windows ta3 defaults
 size 1920x1080
 program /c/wal/arcade-launcher.exe
@@ -3857,6 +3921,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta3 custom
 size 2560x1440
@@ -3880,6 +3945,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta3 linear
 size 1920x1080
@@ -3903,6 +3969,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta3 headless
 size 2560x1440
@@ -3926,6 +3993,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta5 defaults
 size 1920x1080
@@ -3949,6 +4017,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta5 custom
 size 2560x1440
@@ -3972,6 +4041,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]
 == Windows ta5 linear
 size 1920x1080
@@ -3995,6 +4065,7 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=1920, -ResY=1080, -NotInstalled]
 == Windows ta5 headless
 size 2560x1440
@@ -4018,4 +4089,5 @@ gamescope:
 port: 33700
 env:
   WAL_WINDOW_CLOSE: "1"
+  OPENSSL_ia32cap: "~0:~0x20000000"
 args: [launch=Cabinet, -Master, -culture=en, -ResX=2560, -ResY=1440, -NotInstalled]

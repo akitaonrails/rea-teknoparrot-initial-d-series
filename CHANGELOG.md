@@ -6,6 +6,44 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Embedded `VS_VERSION_INFO` version metadata (and `asInvoker` application
+  manifests on `.exe` targets) into `windowsarcadeloader`'s Windows binaries
+  (`arcade-launcher.exe`, `wal-loader.exe`, `wal-loader64.exe`,
+  `wal_ringedge.dll`, `wal_alls.dll`, `wal_alls32.dll`), and documented Chrome
+  and Brave download verification in `README.md`
+  ([rea-teknoparrot-sega-series#15](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/15)).
+
+### Fixed
+
+- Windows (Intel 11th+ Gen and AMD Zen 1 to Zen 5 CPUs with SHA-NI): masked
+  out SHA-NI (`OPENSSL_ia32cap="~0:~0x20000000"`) for Sega Nu and ALLS runs so
+  `amdaemon.exe`'s statically linked OpenSSL 1.0.2h
+  `sha1_block_data_order_shaext` routine no longer clobbers its saved stack
+  pointer and crashes with an access violation at startup in Initial D Arcade
+  Stage Zero Ver. 2 and THE ARCADE Seasons 3 and 5
+  ([#51](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/51),
+  [#47](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/47)).
+- Windows (4Kn / 4096-byte logical-sector NVMe SSDs, including Apple Boot Camp
+  drives): stripped `FILE_FLAG_NO_BUFFERING` on regular file opens in
+  `windowsarcadeloader` (`drive.rs` and `daemon.rs`) while keeping
+  `FILE_FLAG_WRITE_THROUGH`, so `amdaemon.exe`'s 512-byte record reads and
+  writes on `sysfile.dat` and `appfile.dat` no longer fail with `ErrCode -5`
+  and trigger in-game error `0087 Storage Device Malfunctioning` in Initial D
+  THE ARCADE Seasons 3 and 5
+  ([#55](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/55)).
+- Initial D Arcade Stage 6 AA, 7 AAX and 8 Infinity now apply the **Game render
+  size** setting (`render` / `--render`) on both Windows and Linux: updated
+  `initialD.ini` and scaled `renderer.ini` render targets inside the private
+  run directory (`WAL_RINGEDGE_INITIALD_RES`), raised the games' INI
+  resolution ceilings via `WAL_PATCHES`, enabled Per-Monitor V2 DPI awareness
+  so Windows display scaling never shrinks the window, redirected OpenGL
+  framebuffer `0` to an offscreen `<w>x<h>` framebuffer when supersampling
+  above the window size, and marked Zero Ver. 2's fixed 1920x1080 render layout
+  as fixed in the Settings page
+  ([#52](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/52)).
+
 ## 0.11.0 - 2026-12-22
 
 ### Added
@@ -285,7 +323,6 @@ All notable changes to this launcher. The format follows
   `feeder::Tuning::direct_drive_gain`; the hub measures the screen in pixels
   on Wayland and draws 10 frames a second while a game runs,
   [#33](https://github.com/akitaonrails/rea-teknoparrot-initial-d-series/issues/33)).
-||||||| parent of b57b654 (fix(ringedge): give Initial D 6/7/8 the fake DirectInput (WAL_DINPUT_DISABLE))
 
 ## 0.6.12 - 2026-12-04
 

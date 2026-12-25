@@ -1,5 +1,5 @@
 == 1280x720
-Label value="Initial D Arcade Stage Zero Ver. 2 settings"
+Label value="Initial D THE ARCADE Season 5 settings"
 Label value="Changes are saved as you make them and used the next time you press Play."
 Button label="Look" value="Custom" description="Sets the picture at once: the cabinet's own, sharper for your screen, or for the Steam Deck. Options set after it win." @60,214 796x50
 Button label="Look: previous" @572,219 28x40
@@ -38,7 +38,7 @@ Tab label="Controls" toggled=False @412,17 91x38
 Tab label="Settings" toggled=True @511,17 91x38
 Label value="Controller: No controller"
 == 1280x800
-Label value="Initial D Arcade Stage Zero Ver. 2 settings"
+Label value="Initial D THE ARCADE Season 5 settings"
 Label value="Changes are saved as you make them and used the next time you press Play."
 Button label="Look" value="Custom" description="Sets the picture at once: the cabinet's own, sharper for your screen, or for the Steam Deck. Options set after it win." @67,238 742x56
 Button label="Look: previous" @493,243 31x44

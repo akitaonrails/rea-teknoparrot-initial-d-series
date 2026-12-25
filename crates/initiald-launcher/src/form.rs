@@ -30,6 +30,8 @@ const RENDERS: [Option<Size>; 4] = [
 ];
 
 const SHARPNESS_OFF: &str = "Only FSR 1 and NVIDIA Image Scaling use sharpness.";
+pub const RENDER_FIXED: &str =
+    "This game always draws at its own size; the upscaler still fits it to your screen.";
 pub const WHEEL_OWN: &str =
     "This game reads your wheel itself: set the lock and strength in your wheel's software.";
 const FFB_STEP: i32 = 10;
@@ -41,6 +43,8 @@ pub struct Form {
     native: Size,
     /// The launcher feeds this game's controls (the wheel options apply).
     pub feeds_input: bool,
+    /// The game draws at one fixed size only (Zero Ver. 2's 1920x1080).
+    pub render_fixed: bool,
     /// The player's screen, for the looks.
     screen: Option<(u32, u32)>,
     /// The keys the player changed: the only ones a save writes.
@@ -77,6 +81,7 @@ impl Form {
             settings,
             native,
             feeds_input: true,
+            render_fixed: false,
             screen,
             changed: Vec::new(),
         }
@@ -96,6 +101,7 @@ impl HubForm for Form {
         let s = &self.settings;
         match key {
             "look" => s.look.map_or("Custom", Look::label).to_string(),
+            "render" if self.render_fixed => format!("Native, {}", size_name(self.native)),
             "render" => match s.render {
                 None => format!("Native, {}", size_name(self.native)),
                 Some(z) => size_name(z),
@@ -117,6 +123,7 @@ impl HubForm for Form {
 
     fn disabled(&self, key: &str) -> Option<String> {
         match key {
+            "render" if self.render_fixed => Some(RENDER_FIXED.into()),
             "sharpness" if !self.settings.upscaler.sharpens() => Some(SHARPNESS_OFF.into()),
             "steering_lock" | "force_feedback" if !self.feeds_input => Some(WHEEL_OWN.into()),
             _ => None,
@@ -140,6 +147,9 @@ impl HubForm for Form {
                     Some(cur) => pick(&Look::ALL, cur, d, wrap),
                 };
                 next.apply(s, self.native, self.screen);
+                if self.render_fixed {
+                    s.render = None;
+                }
             }
             "render" => s.render = pick(&render_choices(s.render), s.render, d, wrap),
             "output" => s.output = pick(&output_choices(s.output), s.output, d, wrap),
@@ -351,5 +361,21 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         std::fs::create_dir(&path).unwrap();
         assert!(f.save(&path).is_err());
+    }
+
+    #[test]
+    fn fixed_render_game_disables_render_row_with_reason() {
+        let mut f = Form::new(
+            Settings {
+                render: Some(Size::new(3840, 2160)),
+                ..Settings::default()
+            },
+            Size::new(1920, 1080),
+            None,
+        );
+        f.render_fixed = true;
+        assert_eq!(f.disabled("render").as_deref(), Some(RENDER_FIXED));
+        assert_eq!(f.value("render"), "Native, 1920 × 1080 (1080p)");
+        assert!(!f.adjust("render", 1, false));
     }
 }

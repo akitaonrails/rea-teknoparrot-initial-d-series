@@ -418,17 +418,19 @@ during that run). A game that couldn't start is also noted in
   than lowering it, or widen the steering lock: at the 270° cabinet lock
   on a 1080° wheel every degree you turn is four in the game, so a
   centring force feels four times as stiff.
-- **Windows Defender or another scanner flags the Windows `.zip` download**:
+- **Chrome, Brave, Edge, Windows Defender or another scanner flags the Windows `.zip` download**:
   every release archive is built directly on GitHub-hosted runners from
-  pinned commits in `.github/workflows/build.yml` without binary signing
-  certificates, and `wal-loader.exe` / `wal-loader64.exe` start the game
-  suspended to attach `wal_ringedge.dll` or `wal_alls.dll`, a pattern
-  generic machine-learning heuristics (`Trojan:Script/Wacatac.B!ml`,
-  `Bearfoos.A!ml`) often flag on unsigned archives. Always verify your
-  download against the SHA-256 listed on the GitHub Release page
+  pinned commits in `.github/workflows/build.yml` without a commercial
+  code-signing certificate, and `wal-loader.exe` / `wal-loader64.exe` start
+  the game suspended to attach `wal_ringedge.dll` or `wal_alls.dll`, a
+  pattern browser and antivirus heuristics often flag on low-volume unsigned
+  archives. If Chrome or Brave blocks the download, open `chrome://downloads`
+  or `brave://downloads` (`Ctrl+J`) and choose **Keep dangerous file** (or
+  download the release from a terminal with `gh release download`), then
+  verify your file against `SHA256SUMS` on the GitHub Release page
   (`Get-FileHash InitialDLauncher-*-windows-x86_64.zip -Algorithm SHA256`
   in PowerShell, or `gh attestation verify InitialDLauncher-*-windows-x86_64.zip --repo akitaonrails/rea-teknoparrot-initial-d-series`)
-  before adding an exclusion or submitting the false positive to Microsoft.
+  before unpacking or adding a Defender exclusion.
 - **Antivirus warnings on RingEdge dumps (Initial D 6, 7, 8) and `winmm.dll`**:
   the launcher only verifies and runs the unpacked game executable
   (`id6_dump_.exe`, `InitialD7_GLW_RE_SBYD.exe`, or

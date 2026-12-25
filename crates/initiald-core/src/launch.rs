@@ -99,17 +99,21 @@ pub struct PlayerWheel {
 }
 
 pub fn game_size(game: &Game, s: &Settings) -> Size {
+    if game.render_fixed() {
+        return game.native;
+    }
     match game.route {
         // Flycast draws the 4:3 game at a multiple of 480 lines, widened to 16:9
         Route::Flycast { .. } => {
             let h = s.render.map_or(game.native.h, |r| r.h);
             Size::new(h * 16 / 9, h)
         }
-        // RingEdge (ID6–ID8) only draws at its 1360×768 cabinet size;
-        // gamescope scales it to the output size (on Windows, glscale does).
+        // RingEdge (ID6, ID7, ID8) requires dimensions divisible by 8 (and >= 640x400).
         Route::Wal {
             system: "ringedge", ..
-        } => game.native,
+        } => s.render.map_or(game.native, |r| {
+            Size::new((r.w & !7).max(640), (r.h & !7).max(480))
+        }),
         _ => s.render.unwrap_or(game.native),
     }
 }
@@ -244,10 +248,10 @@ pub const DINPUT_DISABLE: &str = "WAL_DINPUT_DISABLE";
 /// the runner, a prefix with native XACT (the RingEdge games' sound thread
 /// crashes on Wine's own), no ReShade or gamescope of its own (the launcher
 /// wraps the game), its ports (from `port`), for RingEdge the fake
-/// DirectInput ([`DINPUT_DISABLE`]), and for THE ARCADE (UE4) the
-/// render size so `-ResX`/`-ResY` matches the window. RingEdge's
-/// `WAL_RINGEDGE_GL_SCALE` is left at the profile's `1360x768` (the game's
-/// own framebuffer size that `glscale` copies from the lower-left corner).
+/// DirectInput ([`DINPUT_DISABLE`]) and the requested render resolution
+/// (`WAL_RINGEDGE_INITIALD_RES` + `WAL_RINGEDGE_GL_SCALE`), for Sega Nu and
+/// ALLS `OPENSSL_ia32cap` masking out SHA-NI for OpenSSL 1.0.2h in
+/// `amdaemon.exe`, and for THE ARCADE (UE4) `-ResX`/`-ResY`.
 pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
     let mut out = String::from(
         "# Written by the launcher before every start.\n\
@@ -267,6 +271,21 @@ pub fn wal_layer(game: &Game, size: Size, port: u16) -> String {
         // and mouse layout Steam Input sends when the game window has focus
         // (#32). The profiles of 6, 7 and 8 don't set it themselves.
         out.push_str(&format!("  {DINPUT_DISABLE}: \"1\"\n"));
+        out.push_str(&format!(
+            "  WAL_RINGEDGE_INITIALD_RES: \"{}x{}\"\n",
+            size.w, size.h
+        ));
+        out.push_str(&format!(
+            "  WAL_RINGEDGE_GL_SCALE: \"{}x{}\"\n",
+            size.w, size.h
+        ));
+    }
+    if let Route::Wal {
+        system: "seganu" | "alls",
+        ..
+    } = game.route
+    {
+        out.push_str("  OPENSSL_ia32cap: \"~0:~0x20000000\"\n");
     }
     if let Route::Wal { system: "alls", .. } = game.route {
         out.push_str(&format!(
@@ -507,11 +526,14 @@ mod tests {
                 layer.contains("\nenv:\n  WAL_WINDOW_CLOSE: \"1\"\n  WAL_DINPUT_DISABLE: \"1\"\n"),
                 "{id:?}: {layer}"
             );
+            assert!(!layer.contains("OPENSSL_ia32cap"), "{id:?}: {layer}");
         }
         for id in [GameId::Zero, GameId::TheArcade3, GameId::TheArcade5] {
             let layer = wal_layer(game(id), Size::new(1920, 1080), 34100);
             assert!(
-                layer.contains("\nenv:\n  WAL_WINDOW_CLOSE: \"1\"\n"),
+                layer.contains(
+                    "\nenv:\n  WAL_WINDOW_CLOSE: \"1\"\n  OPENSSL_ia32cap: \"~0:~0x20000000\"\n"
+                ),
                 "{id:?}: {layer}"
             );
             assert!(!layer.contains(DINPUT_DISABLE), "{id:?}: {layer}");
@@ -519,7 +541,7 @@ mod tests {
     }
 
     #[test]
-    fn ringedge_keeps_its_native_size_and_lets_gamescope_scale() {
+    fn ringedge_applies_render_size_snapped_to_eight_and_zero_stays_fixed() {
         let g = game(GameId::Id6);
         let s = Settings {
             render: Some(Size::new(3840, 2160)),
@@ -542,14 +564,18 @@ mod tests {
             .unwrap()
             .1;
         assert!(
-            !layer.contains("WAL_RINGEDGE_GL_SCALE"),
-            "leave the profile's 1360x768 glscale size alone: {layer}"
+            layer.contains("WAL_RINGEDGE_INITIALD_RES: \"3840x2160\"\n"),
+            "{layer}"
+        );
+        assert!(
+            layer.contains("WAL_RINGEDGE_GL_SCALE: \"3840x2160\"\n"),
+            "{layer}"
         );
         assert!(layer.contains("prefix_tricks: [xact]"));
         assert!(layer.contains("\nport: 34100\n"), "{layer}");
-        assert_eq!(p.game_size, Size::new(1360, 768));
-        assert_eq!(arg_after(&p.gamescope, "-w").as_deref(), Some("1360"));
-        assert_eq!(arg_after(&p.gamescope, "-h").as_deref(), Some("768"));
+        assert_eq!(p.game_size, Size::new(3840, 2160));
+        assert_eq!(arg_after(&p.gamescope, "-w").as_deref(), Some("3840"));
+        assert_eq!(arg_after(&p.gamescope, "-h").as_deref(), Some("2160"));
         assert_eq!(p.input_pipe, Some(StickLayout::RingEdge));
         assert!(p.game.args.contains(&"--input-pipe".to_string()));
         let marker = &p
@@ -559,6 +585,20 @@ mod tests {
             .unwrap()
             .1;
         assert_eq!(marker, "id6_dump_.exe\n");
+
+        // Non-multiple-of-8 render widths (e.g. 1366x768) round down to multiples of 8.
+        assert_eq!(
+            game_size(
+                game(GameId::Id8),
+                &Settings {
+                    render: Some(Size::new(1366, 768)),
+                    ..Settings::default()
+                }
+            ),
+            Size::new(1360, 768)
+        );
+        // Zero Ver. 2 always draws at its native 1920x1080 cabinet layout.
+        assert_eq!(game_size(game(GameId::Zero), &s), Size::new(1920, 1080));
     }
 
     #[test]

@@ -374,6 +374,10 @@ impl HubBackend for Launcher {
         };
         let mut form = Form::new(settings, g.native, screen);
         form.feeds_input = matches!(g.route, Route::Wal { .. });
+        form.render_fixed = g.render_fixed();
+        if form.render_fixed {
+            form.settings.render = None;
+        }
         form
     }
 

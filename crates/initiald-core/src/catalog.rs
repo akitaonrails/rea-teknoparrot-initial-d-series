@@ -73,6 +73,12 @@ impl Game {
         }
     }
 
+    /// Whether the game always draws at its native cabinet resolution
+    /// (Zero Ver. 2's 2D layout is built for 1920x1080 and clips above it).
+    pub fn render_fixed(&self) -> bool {
+        self.id == GameId::Zero
+    }
+
     /// Where the game's files go inside its runtime folder, relative to the
     /// runtime. windowsarcadeloader's Zero Ver.2 profile expects the
     /// cabinet's layout: the program in `package\` (its `config_wal.json`
