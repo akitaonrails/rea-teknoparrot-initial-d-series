@@ -183,6 +183,13 @@ pub const OPTIONS: &[OptionSpec] = &[
          Unset: the game's own, or half of it on a direct-drive wheel.",
     ),
     OptionSpec::new(
+        "invert_ffb",
+        Kind::Toggle,
+        "Invert force feedback",
+        "Flip the direction of steering force feedback when a wheel driver pushes the wrong way \
+         (for example Thrustmaster T300RS on Windows).",
+    ),
+    OptionSpec::new(
         "deadzone",
         Kind::Decimal {
             min: 0,
@@ -219,6 +226,9 @@ pub struct Settings {
     /// (unset): the game's own, or [`rea_launcher::ffb::DIRECT_DRIVE_STRENGTH`]
     /// on a direct-drive base ([`Settings::ffb_percent`]).
     pub force_feedback: Option<u8>,
+    /// Flip the sign of steering constant force (for wheels whose driver
+    /// reverses FFB polarity, such as Thrustmaster T300RS on Windows).
+    pub invert_ffb: bool,
     /// Pad stick dead zone around the centre, 0.0–0.3.
     pub deadzone: f32,
 }
@@ -235,6 +245,7 @@ impl Default for Settings {
             fullscreen: true,
             steering_lock: SteeringLock::DEFAULT,
             force_feedback: None,
+            invert_ffb: false,
             deadzone: 0.05,
         }
     }
@@ -262,6 +273,7 @@ impl Settings {
                 };
             }
             ("force_feedback", Value::Number(n)) => self.force_feedback = Some(n as u8),
+            ("invert_ffb", Value::Toggle(b)) => self.invert_ffb = b,
             ("deadzone", Value::Decimal(d)) => self.deadzone = d.as_f32(),
             _ => return Err(Rejected::Unknown),
         }
@@ -299,6 +311,7 @@ impl Settings {
             "force_feedback" => self
                 .force_feedback
                 .map_or_else(String::new, |n| n.to_string()),
+            "invert_ffb" => self.invert_ffb.to_string(),
             "deadzone" => format!("{:.2}", self.deadzone),
             _ => unreachable!("unknown settings key {key}"),
         }

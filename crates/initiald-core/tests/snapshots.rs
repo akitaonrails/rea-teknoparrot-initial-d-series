@@ -86,6 +86,7 @@ fn variants() -> Vec<(&'static str, Settings, bool)> {
         fullscreen: false,
         steering_lock: SteeringLock::Degrees(540),
         force_feedback: Some(80),
+        invert_ffb: false,
         deadzone: 0.2,
     };
     let linear = Settings {

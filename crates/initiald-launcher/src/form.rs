@@ -116,6 +116,7 @@ impl HubForm for Form {
                 Some(0) => "Off".into(),
                 Some(n) => format!("{n}%"),
             },
+            "invert_ffb" => if s.invert_ffb { "On" } else { "Off" }.to_string(),
             "deadzone" => format!("{:.0}%", s.deadzone * 100.0),
             _ => String::new(),
         }
@@ -125,7 +126,9 @@ impl HubForm for Form {
         match key {
             "render" if self.render_fixed => Some(RENDER_FIXED.into()),
             "sharpness" if !self.settings.upscaler.sharpens() => Some(SHARPNESS_OFF.into()),
-            "steering_lock" | "force_feedback" if !self.feeds_input => Some(WHEEL_OWN.into()),
+            "steering_lock" | "force_feedback" | "invert_ffb" if !self.feeds_input => {
+                Some(WHEEL_OWN.into())
+            }
             _ => None,
         }
     }
@@ -171,6 +174,7 @@ impl HubForm for Form {
                     Some(n) => Some((i32::from(n) + d * FFB_STEP).clamp(0, 200) as u8),
                 };
             }
+            "invert_ffb" => s.invert_ffb = !s.invert_ffb,
             "deadzone" => {
                 let pct = (s.deadzone * 100.0).round() as i32 + d;
                 s.deadzone = pct.clamp(0, 30) as f32 / 100.0;
@@ -296,12 +300,17 @@ mod tests {
         assert_eq!(f.value("force_feedback"), "Off");
         assert!(f.adjust("force_feedback", -1, false));
         assert_eq!(f.value("force_feedback"), "Auto");
+        assert_eq!(f.value("invert_ffb"), "Off");
+        assert!(f.adjust("invert_ffb", 1, false));
+        assert_eq!(f.value("invert_ffb"), "On");
 
         f.feeds_input = false;
         assert_eq!(f.disabled("steering_lock").as_deref(), Some(WHEEL_OWN));
         assert_eq!(f.disabled("force_feedback").as_deref(), Some(WHEEL_OWN));
+        assert_eq!(f.disabled("invert_ffb").as_deref(), Some(WHEEL_OWN));
         assert!(!f.adjust("steering_lock", 1, false));
         assert!(!f.adjust("force_feedback", 1, false));
+        assert!(!f.adjust("invert_ffb", 1, false));
     }
 
     #[test]

@@ -87,6 +87,7 @@ pub fn tuning(s: &Settings) -> Tuning {
         deadzone: s.deadzone,
         lock: s.steering_lock,
         ffb_gain: s.force_feedback_gain(),
+        ffb_invert: s.invert_ffb,
         direct_drive_gain: match s.force_feedback {
             Some(_) => None,
             None => Tuning::default().direct_drive_gain,
@@ -154,6 +155,7 @@ mod tests {
         let s = Settings {
             steering_lock: SteeringLock::Degrees(540),
             force_feedback: Some(50),
+            invert_ffb: true,
             deadzone: 0.1,
             ..Settings::default()
         };
@@ -161,6 +163,7 @@ mod tests {
         assert_eq!(t.lock, SteeringLock::Degrees(540));
         assert!((t.deadzone - 0.1).abs() < 1e-6);
         assert_eq!(t.ffb_gain, 0.5);
+        assert!(t.ffb_invert);
         assert_eq!(t.gain_for(0x0eb7, 0x0020), 0.5);
 
         let t = tuning(&Settings::default());

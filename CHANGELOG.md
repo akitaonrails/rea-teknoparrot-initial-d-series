@@ -6,6 +6,25 @@ All notable changes to this launcher. The format follows
 
 ## Unreleased
 
+### Added
+
+- **Invert force feedback** (`invert_ffb` / `--invert-ffb`): flips the sign of
+  the steering constant force channel for wheels whose Windows DirectInput
+  driver reverses force feedback polarity (such as the Thrustmaster T300RS;
+  [rea-teknoparrot-sega-series#17](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/17)).
+
+### Changed
+
+- Updated `rea-launcher-sdk` to `v0.21.0`.
+
+### Fixed
+
+- Corrected Thrustmaster T300RS (`044f:b66e`) default shift paddle indices to
+  button 2 (right paddle / shift up) and button 1 (left paddle / shift down)
+  and rendered the hub's running and error overlays in foreground areas so
+  clicking `OK` always dismisses error dialogs
+  ([rea-teknoparrot-sega-series#17](https://github.com/akitaonrails/rea-teknoparrot-sega-series/issues/17)).
+
 ## 0.11.1 - 2026-12-25
 
 ### Changed

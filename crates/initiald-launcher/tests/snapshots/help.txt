@@ -18,6 +18,7 @@ Options (saved in that game's settings):
   --fullscreen on|off                       Fullscreen (Linux helper)
   --steering-lock 180|270|360|540|900|full  Steering lock
   --force-feedback <0-200>                  Force feedback
+  --invert-ffb on|off                       Invert force feedback
   --deadzone <0.00-0.30>                    Dead zone
 
 Test options for --play:

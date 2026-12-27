@@ -305,8 +305,10 @@ unbinds an action).
 
 Per game, in the Settings window or on the command line (`--help` lists
 them): the size the game draws at, the wheel's steering lock (`180`, `270`,
-`360`, `540`, `900`, `full`) and force feedback strength (`0` to `200`
-percent, or unset for automatic), and the stick dead zone; on Linux also
+`360`, `540`, `900`, `full`), force feedback strength (`0` to `200`
+percent, or unset for automatic), force feedback direction (`--invert-ffb
+on|off` for wheels whose Windows driver reverses constant-force polarity,
+such as the Thrustmaster T300RS), and the stick dead zone; on Linux also
 the size shown on screen, the upscaler (FSR 1, NIS, smooth, sharp pixels)
 and its sharpness, and full screen. Steering lock is saved per game: Zero
 and THE ARCADE cabinets use Sega's 270° `838-15069` steering assembly (as
