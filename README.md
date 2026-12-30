@@ -407,6 +407,14 @@ during that run). A game that couldn't start is also noted in
 - **The pedals do nothing or stop short**: calibrate them in the Controls
   page; the calibration (`wheel.ini`) is what lindbergh-loader and Flycast
   are given too.
+- **Steering hits full lock too early or does not match your wheel's software**:
+  the launcher's **Steering lock** setting assumes your wheel driver (MOZA Pit
+  House, Logitech G HUB, Fanatec Control Panel) is left at its native full
+  rotation (for example 900° on a MOZA R3 or Logitech G29, 1080° on a CSL DD
+  or T300RS) and scales down to the chosen lock. If you already limited
+  rotation in your wheel's own software (such as 270° or 360°), set
+  **Steering lock** in the launcher to **Full** so the launcher passes the
+  axis through 1:1 without scaling it a second time.
 - **A direct-drive wheel (Fanatec CSL DD / GT DD Pro, MOZA, Simucube…)
   shakes from side to side**: the Windows-built games' force feedback
   reaches the wheel a few hundredths of a second late; the cabinets'

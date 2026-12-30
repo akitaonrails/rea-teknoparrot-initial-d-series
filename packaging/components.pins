@@ -1,7 +1,7 @@
 # The downloads scripts/build-components.sh puts in a package, in
 # rea-launcher-sdk pins.sh format (sdk/packaging/pins.sh): name url sha256.
 # A download cut short is never used, a cached one is reused.
-runner https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-x86_64.tar.gz 84f8a906b3bf0597489050ddc709f205ba13668debeb412e26c921675b877f9f
+runner https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz 7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1
 winetricks https://raw.githubusercontent.com/Winetricks/winetricks/20260125/src/winetricks 431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b
 # cabextract 1.11 (GPL-3.0): winetricks unpacks XAudio2's cabinet with it on SteamOS / Linux
 cabextract https://www.cabextract.org.uk/cabextract-1.11.tar.gz b5546db1155e4c718ff3d4b278573604f30dd64c3c5bfd4657cd089b823a3ac6
